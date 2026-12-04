@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper-bg: #FDF8F0;
+    --ink-primary: #2D2A3E;
+    --ink-muted: #5F5B74;
+  }
+
+  [data-tint="cream"] {
+    --paper-bg: #FDF8F0;
+  }
+
+  [data-tint="blue"] {
+    --paper-bg: #EDF6FF;
+  }
+
+  [data-tint="mint"] {
+    --paper-bg: #ECF9F2;
+  }
+
+  html,
+  body {
+    background-color: var(--paper-bg);
+    color: #2D2A3E;
+    font-family: 'Lexend', Verdana, sans-serif;
+    font-size: 18px;
+    letter-spacing: 0.05em;
+    line-height: 1.8;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+    transition: background-color 220ms ease;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+}
+
+@keyframes squish-pop {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(1.16, 0.84);
+  }
+  55% {
+    transform: scale(0.9, 1.12);
+  }
+  80% {
+    transform: scale(1.04, 0.96);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes gentle-wobble {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-7px) rotate(-3deg);
+  }
+  45% {
+    transform: translateX(7px) rotate(3deg);
+  }
+  70% {
+    transform: translateX(-4px) rotate(-1.5deg);
+  }
+  85% {
+    transform: translateX(3px) rotate(1deg);
+  }
+}
+
+@keyframes jelly-float {
+  0%, 100% {
+    transform: translateY(0px) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.02, 0.98);
+  }
+}
+
+@keyframes hint-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(245, 196, 67, 0.7);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 12px rgba(245, 196, 67, 0);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10px) scale(0.6) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(90px) scale(1.1) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.animate-squish-pop {
+  animation: squish-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-gentle-wobble {
+  animation: gentle-wobble 460ms ease-in-out;
+}
+
+.animate-jelly-float {
+  animation: jelly-float 3.2s ease-in-out infinite;
+}
+
+.animate-hint-pulse {
+  animation: hint-pulse 1.2s ease-in-out infinite;
+}
+
+.animate-confetti-fall {
+  animation: confetti-fall 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.squishy-press {
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms ease;
+}
+
+.squishy-press:active:not(:disabled) {
+  transform: scale(1.08, 0.91);
+}
+
+.dyslexia-word {
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-squish-pop,
+  .animate-gentle-wobble,
+  .animate-jelly-float,
+  .animate-hint-pulse,
+  .animate-confetti-fall {
+    animation: none !important;
+  }
+  .squishy-press:active:not(:disabled) {
+    transform: none;
+  }
+}
