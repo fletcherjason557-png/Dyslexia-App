@@ -1,10 +1,12 @@
 import React from 'react';
-import { SquishyPalette, SquishyToy } from '../utils/squishies';
+import { SquishyFinish, SquishyPalette, SquishyToy } from '../utils/squishies';
 
 interface SquishySvgProps {
   squishy: SquishyToy;
   paletteIndex?: number;
   locked?: boolean;
+  accessoryId?: string | null;
+  finish?: SquishyFinish;
   className?: string;
 }
 
@@ -12,6 +14,8 @@ export const SquishySvg: React.FC<SquishySvgProps> = ({
   squishy,
   paletteIndex = 0,
   locked = false,
+  accessoryId = null,
+  finish = 'classic',
   className = 'w-28 h-28',
 }) => {
   const palette: SquishyPalette = locked
@@ -53,6 +57,134 @@ export const SquishySvg: React.FC<SquishySvgProps> = ({
     </text>
   );
 
+  const renderFinishOverlay = () => {
+    if (locked || finish === 'classic') return null;
+    if (finish === 'shimmer') {
+      return (
+        <g aria-hidden="true">
+          <path d="M27 33 L29 37 L33 39 L29 41 L27 45 L25 41 L21 39 L25 37 Z" fill="#FFF7C2" />
+          <path d="M82 40 L83.5 43 L86.5 44.5 L83.5 46 L82 49 L80.5 46 L77.5 44.5 L80.5 43 Z" fill="#FFFFFF" />
+          <circle cx="77" cy="72" r="2.2" fill="#FFF7C2" opacity="0.9" />
+        </g>
+      );
+    }
+    return (
+      <g aria-hidden="true">
+        <path d="M24 30 L26.5 35 L31.5 37.5 L26.5 40 L24 45 L21.5 40 L16.5 37.5 L21.5 35 Z" fill="#FFE082" />
+        <path d="M85 32 L87 36 L91 38 L87 40 L85 44 L83 40 L79 38 L83 36 Z" fill="#DFD3FA" />
+        <path d="M80 71 L82 75 L86 77 L82 79 L80 83 L78 79 L74 77 L78 75 Z" fill="#FFF7C2" />
+        <circle cx="31" cy="76" r="2.5" fill="#B8F0D8" />
+        <circle cx="55" cy="24" r="2.2" fill="#FFFFFF" opacity="0.95" />
+      </g>
+    );
+  };
+
+  const renderBackAccessory = () => {
+    if (locked || accessoryId !== 'fairy-wings') return null;
+    return (
+      <g aria-hidden="true" opacity="0.9">
+        <ellipse cx="17" cy="52" rx="13" ry="18" transform="rotate(-22 17 52)" fill="#EAE1FD" stroke="#B59DF0" strokeWidth="2" />
+        <ellipse cx="93" cy="52" rx="13" ry="18" transform="rotate(22 93 52)" fill="#EAE1FD" stroke="#B59DF0" strokeWidth="2" />
+        <ellipse cx="19" cy="68" rx="9" ry="11" transform="rotate(18 19 68)" fill="#C7E8FF" stroke="#86C7F7" strokeWidth="1.8" />
+        <ellipse cx="91" cy="68" rx="9" ry="11" transform="rotate(-18 91 68)" fill="#C7E8FF" stroke="#86C7F7" strokeWidth="1.8" />
+      </g>
+    );
+  };
+
+  const renderFrontAccessory = () => {
+    if (locked || !accessoryId) return null;
+    switch (accessoryId) {
+      case 'star-crown':
+        return (
+          <g aria-hidden="true">
+            <polygon
+              points="37,24 42,8 50,17 55,6 60,17 68,8 73,24"
+              fill="#FFD966"
+              stroke="#C9961A"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <circle cx="55" cy="18" r="2.5" fill="#FF8FB1" />
+            <circle cx="44" cy="19" r="2" fill="#86C7F7" />
+            <circle cx="66" cy="19" r="2" fill="#8AD9B8" />
+          </g>
+        );
+      case 'cool-sunnies':
+        return (
+          <g aria-hidden="true" transform={squishy.id === 'jelly-dohnut' ? 'translate(0, 14)' : undefined}>
+            <rect x="31" y="47" width="21" height="13" rx="6" fill="#45327A" stroke="#FFFDF9" strokeWidth="2" />
+            <rect x="58" y="47" width="21" height="13" rx="6" fill="#45327A" stroke="#FFFDF9" strokeWidth="2" />
+            <line x1="52" y1="53" x2="58" y2="53" stroke="#FFFDF9" strokeWidth="2.5" />
+            <line x1="35" y1="51" x2="41" y2="51" stroke="#C7E8FF" strokeWidth="2" strokeLinecap="round" />
+            <line x1="62" y1="51" x2="68" y2="51" stroke="#C7E8FF" strokeWidth="2" strokeLinecap="round" />
+          </g>
+        );
+      case 'cosy-headphones':
+        return (
+          <g aria-hidden="true">
+            <path d="M21 50 C21 15, 89 15, 89 50" fill="none" stroke="#9B82E3" strokeWidth="6" strokeLinecap="round" />
+            <rect x="13" y="43" width="12" height="22" rx="6" fill="#EAE1FD" stroke="#7E63C9" strokeWidth="2.5" />
+            <rect x="85" y="43" width="12" height="22" rx="6" fill="#EAE1FD" stroke="#7E63C9" strokeWidth="2.5" />
+          </g>
+        );
+      case 'pastel-bow':
+        return (
+          <g aria-hidden="true">
+            <ellipse cx="44" cy="18" rx="10" ry="6.5" transform="rotate(-15 44 18)" fill="#FFA8C5" stroke="#D15E85" strokeWidth="2" />
+            <ellipse cx="66" cy="18" rx="10" ry="6.5" transform="rotate(15 66 18)" fill="#FFA8C5" stroke="#D15E85" strokeWidth="2" />
+            <circle cx="55" cy="19" r="4.5" fill="#FFD8E6" stroke="#D15E85" strokeWidth="2" />
+          </g>
+        );
+      case 'wizard-hat':
+        return (
+          <g aria-hidden="true">
+            <ellipse cx="55" cy="23" rx="28" ry="6" fill="#6F54B8" stroke="#45327A" strokeWidth="2" />
+            <polygon points="36,22 57,2 74,22" fill="#8B6FD9" stroke="#45327A" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M55 11 L56.5 14 L59.5 15 L56.5 16 L55 19 L53.5 16 L50.5 15 L53.5 14 Z" fill="#FFF0B3" />
+          </g>
+        );
+      case 'flower-clip':
+        return (
+          <g aria-hidden="true" transform="translate(76, 26)">
+            <circle cx="0" cy="-6" r="5" fill="#FFFDF9" stroke="#E5B85C" strokeWidth="1.4" />
+            <circle cx="6" cy="-1" r="5" fill="#FFFDF9" stroke="#E5B85C" strokeWidth="1.4" />
+            <circle cx="4" cy="5" r="5" fill="#FFFDF9" stroke="#E5B85C" strokeWidth="1.4" />
+            <circle cx="-4" cy="5" r="5" fill="#FFFDF9" stroke="#E5B85C" strokeWidth="1.4" />
+            <circle cx="-6" cy="-1" r="5" fill="#FFFDF9" stroke="#E5B85C" strokeWidth="1.4" />
+            <circle cx="0" cy="0" r="4.2" fill="#FFD166" />
+          </g>
+        );
+      case 'detective-cap':
+        return (
+          <g aria-hidden="true">
+            <path d="M31 24 C34 10, 76 10, 79 24 Z" fill="#D9C3A3" stroke="#8A6B42" strokeWidth="2.2" />
+            <ellipse cx="55" cy="24" rx="28" ry="4.5" fill="#C4A87F" stroke="#8A6B42" strokeWidth="2" />
+            <circle cx="55" cy="13" r="3" fill="#8A6B42" />
+          </g>
+        );
+      case 'rainbow-halo':
+        return (
+          <g aria-hidden="true">
+            <path d="M31 20 Q55 0 79 20" fill="none" stroke="#FF9EBA" strokeWidth="4" strokeLinecap="round" />
+            <path d="M34 22 Q55 5 76 22" fill="none" stroke="#FFE082" strokeWidth="3.5" strokeLinecap="round" />
+            <path d="M37 24 Q55 10 73 24" fill="none" stroke="#8AD9B8" strokeWidth="3" strokeLinecap="round" />
+          </g>
+        );
+      case 'sparkle-scarf':
+        return (
+          <g aria-hidden="true">
+            <rect x="27" y="74" width="56" height="11" rx="5.5" fill="#FF9EBA" stroke="#C9597D" strokeWidth="2" />
+            <rect x="65" y="81" width="12" height="16" rx="4" fill="#FF9EBA" stroke="#C9597D" strokeWidth="2" />
+            <line x1="36" y1="75" x2="36" y2="84" stroke="#FFF0B3" strokeWidth="3" />
+            <line x1="48" y1="75" x2="48" y2="84" stroke="#C7E8FF" strokeWidth="3" />
+            <line x1="60" y1="75" x2="60" y2="84" stroke="#B8F0D8" strokeWidth="3" />
+          </g>
+        );
+      default:
+        return null;
+    }
+  };
+
   const renderShape = () => {
     switch (squishy.id) {
       case 'nice-cube':
@@ -71,7 +203,7 @@ export const SquishySvg: React.FC<SquishySvgProps> = ({
                 opacity="0.48"
               />
             )}
-            <ellipse cx="38" cy="29" rx="14" ry="6" rx-rotate="-15" fill={palette.highlight} opacity="0.75" />
+            <ellipse cx="38" cy="29" rx="14" ry="6" fill={palette.highlight} opacity="0.75" />
           </g>
         );
 
@@ -233,12 +365,15 @@ export const SquishySvg: React.FC<SquishySvgProps> = ({
     >
       {/* Soft ground shadow */}
       <ellipse cx="55" cy="99" rx="28" ry="6" fill="#2D2A3E" opacity="0.08" />
+      {renderBackAccessory()}
       {renderShape()}
       {squishy.id === 'jelly-dohnut' && !locked ? (
         <g transform="translate(0, 14)">{face}</g>
       ) : (
         face
       )}
+      {renderFinishOverlay()}
+      {renderFrontAccessory()}
       {lockedMark}
     </svg>
   );

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CloudRain, Music, Sparkles } from 'lucide-react';
-import { SQUISHY_COLLECTION, SquishyToy } from '../utils/squishies';
+import { SQUISHY_COLLECTION, SquishyFinish, SquishyToy } from '../utils/squishies';
 import { SquishySvg } from './SquishySvg';
 import { ReadAloudButton } from './ReadAloudButton';
 import {
@@ -15,6 +15,8 @@ import {
 
 interface CalmCornerProps {
   unlockedIds: string[];
+  equippedAccessories?: Record<string, string | null>;
+  squishyFinishes?: Record<string, SquishyFinish>;
   muted: boolean;
   onUnmuteIfNeeded: () => void;
   onOpenShelf: () => void;
@@ -24,6 +26,8 @@ const CALM_WORDS = ['Squish!', 'Pop!', 'Soft...', 'Boing!', 'Cosy'];
 
 export const CalmCorner: React.FC<CalmCornerProps> = ({
   unlockedIds,
+  equippedAccessories = {},
+  squishyFinishes = {},
   muted,
   onUnmuteIfNeeded,
   onOpenShelf,
@@ -184,7 +188,13 @@ export const CalmCorner: React.FC<CalmCornerProps> = ({
                 )}
 
                 <div className={isSquishing ? 'animate-squish-pop' : ''}>
-                  <SquishySvg squishy={toy} paletteIndex={paletteIndex} className="w-32 h-32" />
+                  <SquishySvg
+                    squishy={toy}
+                    paletteIndex={paletteIndex}
+                    accessoryId={equippedAccessories[toy.id]}
+                    finish={squishyFinishes[toy.id] ?? 'classic'}
+                    className="w-32 h-32"
+                  />
                 </div>
 
                 <div className="w-full space-y-1">

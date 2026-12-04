@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Gauge, Lock, Ruler, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Gauge, Lock, Ruler, Star, Volume2, VolumeX } from 'lucide-react';
 import type { PaperTint, SpeechSpeed } from '../utils/storage';
 import { playSquishPop } from '../utils/sound';
 
@@ -14,6 +14,8 @@ interface SuperpowerToolbarProps {
   onToggleSpeed: () => void;
   muted: boolean;
   onToggleMute: () => void;
+  squishyStars: number;
+  onOpenShop?: () => void;
   onOpenParentZone?: () => void;
   title?: string;
 }
@@ -35,6 +37,8 @@ export const SuperpowerToolbar: React.FC<SuperpowerToolbarProps> = ({
   onToggleSpeed,
   muted,
   onToggleMute,
+  squishyStars,
+  onOpenShop,
   onOpenParentZone,
   title = 'Squish & Spell',
 }) => {
@@ -61,6 +65,20 @@ export const SuperpowerToolbar: React.FC<SuperpowerToolbarProps> = ({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playSquishPop(muted);
+              onOpenShop?.();
+            }}
+            aria-label={`${squishyStars} Squishy Stars. Open Squishy Shelf and Boutique.`}
+            title="Squishy Stars — spend in Boutique!"
+            className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-4 rounded-2xl bg-[#FFF4DC] hover:bg-[#FFEBB8] border-2 border-[#E5B85C] text-[#6B4E12] font-bold text-base sm:text-lg shadow-[0_4px_0_#E5B85C] cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E]"
+          >
+            <Star className="w-5 h-5 fill-[#F5B82E] text-[#C98A0C] shrink-0" aria-hidden="true" />
+            <span className="tabular-nums">{squishyStars}</span>
+          </button>
+
           <button
             type="button"
             onClick={onToggleMute}

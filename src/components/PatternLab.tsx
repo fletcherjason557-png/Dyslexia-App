@@ -1,16 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Blocks, Hand, Lightbulb, Sparkles } from 'lucide-react';
+import { Blocks, Hand, Lightbulb, Sparkles, Star } from 'lucide-react';
 import {
   PatternQuestion,
   ROUND_SIZE,
   ScrambledTile,
   WordEntry,
+  WordMasteryRecord,
+  buildAdaptiveRoundWords,
   buildPatternQuestion,
-  buildRoundWords,
-  checkNextBuilderLetter,
-  findHintTileId,
+  checkNextBuilderUnit,
+  findHintUnitTileId,
+  scrambleChunkTiles,
   scrambleWordTiles,
 } from '../utils/phonics';
+import type { BuilderMode } from '../utils/storage';
+import type { SquishyFinish } from '../utils/squishies';
 import { playSoftBoing, playSparkleChime, playSquishPop } from '../utils/sound';
 import { speakAloud } from '../utils/speech';
 import { pickEffortPraise } from '../utils/praise';
@@ -18,12 +22,20 @@ import { ReadAloudButton } from './ReadAloudButton';
 import { ConfettiBurst } from './ConfettiBurst';
 import { SquishyChecklist } from './SquishyChecklist';
 import { RainbowTraceCanvas } from './RainbowTraceCanvas';
+import { BuddyMood, SquishyBuddy } from './SquishyBuddy';
 
 interface PatternLabProps {
   words: WordEntry[];
+  wordMastery: Record<string, WordMasteryRecord>;
   setName: string;
+  builderMode: BuilderMode;
+  onToggleBuilderMode: () => void;
+  buddyId: string;
+  buddyFriendship: number;
+  buddyAccessoryId?: string | null;
+  buddyFinish?: SquishyFinish;
   muted: boolean;
-  onWordPracticed: () => void;
+  onWordPracticed: (word: string, stats: { wobbles: number; hintsUsed: number }) => void;
   onRoundComplete: (practicedWords: string[]) => void;
 }
 
@@ -38,22 +50,31 @@ const CUBE_COLORS = [
 const TILE_PASTELS = [
   'bg-[#C7E8FF] border-[#86C7F7] text-[#1D4E75] shadow-[0_6px_0_#86C7F7]',
   'bg-[#EAE1FD] border-[#B59DF0] text-[#45327A] shadow-[0_6px_0_#B59DF0]',
-  'bg-[#D9F7EA] border-[#8AD9B8] text-[#1D543D] shadow-[0_6px_0_#8AD9B8]',
   'bg-[#FFE4D6] border-[#F5B08D] text-[#7A351D] shadow-[0_6px_0_#F5B08D]',
 ];
 
 export const PatternLab: React.FC<PatternLabProps> = ({
   words,
+  wordMastery,
   setName,
+  builderMode,
+  onToggleBuilderMode,
+  buddyId,
+  buddyFriendship,
+  buddyAccessoryId,
+  buddyFinish,
   muted,
   onWordPracticed,
   onRoundComplete,
 }) => {
-  const roundEntries = useMemo(() => buildRoundWords(words, ROUND_SIZE), [words]);
-  const questions: PatternQuestion[] = useMemo(
-    () => roundEntries.map((entry) => buildPatternQuestion(entry)),
-    [roundEntries]
-  );
+  // Capture adaptive round once per mount (keyed by roundId in App)
+  const questions: PatternQuestion[] = useMemo(() => {
+    const adaptiveEntries = buildAdaptiveRoundWords(words, wordMastery, ROUND_SIZE);
+    return adaptiveEntries.map(({ entry, isReviewSparkle }) =>
+      buildPatternQuestion(entry, Math.random, isReviewSparkle)
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [words]);
 
   const [wordIdx, setWordIdx] = useState(0);
   const [step, setStep] = useState<LabStep>('squish');
@@ -70,8 +91,25 @@ export const PatternLab: React.FC<PatternLabProps> = ({
   const [hintTileId, setHintTileId] = useState<string | null>(null);
   const [stepCHint, setStepCHint] = useState<string | null>(null);
 
+  // Quiet per-word adaptive tracking (never displayed as a score)
+  const [wobbleCount, setWobbleCount] = useState(0);
+  const [hintsUsed, setHintsUsed] = useState(0);
+
+  // Buddy live reaction
+  const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
+  const [buddyMessage, setBuddyMessage] = useState<string>(
+    'Let us spot the sneaky spelling team together! Tap Hear Word anytime.'
+  );
+
   const currentQuestion = questions[wordIdx];
   const targetWord = currentQuestion?.word ?? '';
+
+  const expectedUnits = useMemo(() => {
+    if (!currentQuestion) return [];
+    return builderMode === 'chunks'
+      ? currentQuestion.chunks.map((c) => c.toLowerCase())
+      : currentQuestion.word.toLowerCase().split('');
+  }, [currentQuestion, builderMode]);
 
   // Reset per-word state when wordIdx changes
   useEffect(() => {
@@ -80,24 +118,46 @@ export const PatternLab: React.FC<PatternLabProps> = ({
     setWobblingOption(null);
     setSquishedOption(null);
     setStepAHint(null);
-    setTiles(scrambleWordTiles(currentQuestion.word));
     setPlacedTileIds([]);
     setWobblingTileId(null);
     setHintTileId(null);
     setStepCHint(null);
+    setWobbleCount(0);
+    setHintsUsed(0);
+    setBuddyMood('idle');
+    setBuddyMessage(
+      currentQuestion.isReviewSparkle
+        ? `Sparkle Replay! You have met "${currentQuestion.word}" before—let us squish it again!`
+        : `Listen closely for the pattern chunk inside "${currentQuestion.word}"!`
+    );
     speakAloud(currentQuestion.word, 0.74);
   }, [wordIdx, currentQuestion]);
 
-  // Gentle auto-glow hint in Step C if she pauses for 7 seconds
+  // Build scrambled tiles whenever word or builderMode changes
   useEffect(() => {
-    if (step !== 'build' || !targetWord || placedTileIds.length >= targetWord.length) return;
+    if (!currentQuestion) return;
+    setPlacedTileIds([]);
+    setHintTileId(null);
+    setStepCHint(null);
+    if (builderMode === 'chunks') {
+      setTiles(scrambleChunkTiles(currentQuestion.chunks, currentQuestion.pattern));
+    } else {
+      setTiles(scrambleWordTiles(currentQuestion.word));
+    }
+  }, [currentQuestion, builderMode]);
+
+  // Gentle auto-glow hint in Step C if she pauses for 8 seconds
+  useEffect(() => {
+    if (step !== 'build' || expectedUnits.length === 0 || placedTileIds.length >= expectedUnits.length) {
+      return;
+    }
     const remaining = tiles.filter((t) => !placedTileIds.includes(t.id));
     const timer = window.setTimeout(() => {
-      const nextId = findHintTileId(targetWord, placedTileIds.length, remaining);
+      const nextId = findHintUnitTileId(expectedUnits, placedTileIds.length, remaining);
       setHintTileId(nextId);
-    }, 7000);
+    }, 8000);
     return () => window.clearTimeout(timer);
-  }, [step, targetWord, placedTileIds, tiles]);
+  }, [step, expectedUnits, placedTileIds, tiles]);
 
   if (!currentQuestion) return null;
 
@@ -109,6 +169,8 @@ export const PatternLab: React.FC<PatternLabProps> = ({
     if (option === currentQuestion.pattern) {
       setSquishedOption(option);
       setStepAHint(null);
+      setBuddyMood('cheer');
+      setBuddyMessage(`Squish-tastic! "${currentQuestion.pattern}" completes "${targetWord}"! Now trace it in rainbow foam.`);
       playSparkleChime(muted);
       speakAloud(targetWord, 0.76);
       window.setTimeout(() => {
@@ -116,8 +178,11 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       }, 650);
     } else {
       playSoftBoing(muted);
+      setWobbleCount((c) => c + 1);
       setWobblingOption(option);
       setStepAHint(currentQuestion.hint);
+      setBuddyMood('encourage');
+      setBuddyMessage(`Nice try! ${currentQuestion.hint}`);
       window.setTimeout(() => {
         setWobblingOption((prev) => (prev === option ? null : prev));
       }, 480);
@@ -127,25 +192,31 @@ export const PatternLab: React.FC<PatternLabProps> = ({
   // Step C handlers
   const handleTileTap = (tile: ScrambledTile) => {
     if (step !== 'build' || placedTileIds.includes(tile.id)) return;
-    const isRight = checkNextBuilderLetter(targetWord, placedTileIds.length, tile.letter);
+    const isRight = checkNextBuilderUnit(expectedUnits, placedTileIds.length, tile.letter);
     if (isRight) {
       const nextPlaced = [...placedTileIds, tile.id];
       setPlacedTileIds(nextPlaced);
       setHintTileId(null);
       setStepCHint(null);
 
-      if (nextPlaced.length === targetWord.length) {
+      if (nextPlaced.length === expectedUnits.length) {
         playSparkleChime(muted);
         speakAloud(targetWord, 0.78);
-        onWordPracticed();
+        setBuddyMood('cheer');
+        setBuddyMessage(`Woohoo! +5 Squishy Stars for building "${targetWord}"!`);
+        onWordPracticed(targetWord, { wobbles: wobbleCount, hintsUsed });
         setStep('celebrate');
       } else {
         playSquishPop(muted);
+        setBuddyMood('idle');
       }
     } else {
       playSoftBoing(muted);
+      setWobbleCount((c) => c + 1);
       setWobblingTileId(tile.id);
-      setStepCHint('Nice try! Look for the next sound, or tap Hint for a glow.');
+      setStepCHint('Nice try! Listen to the next sound chunk, or tap Hint for a glow.');
+      setBuddyMood('encourage');
+      setBuddyMessage('Almost! Take a slow breath and tap Hint anytime if you want a golden glow.');
       window.setTimeout(() => {
         setWobblingTileId((prev) => (prev === tile.id ? null : prev));
       }, 480);
@@ -154,13 +225,20 @@ export const PatternLab: React.FC<PatternLabProps> = ({
 
   const handleShowTileHint = () => {
     playSquishPop(muted);
+    setHintsUsed((h) => h + 1);
     const remaining = tiles.filter((t) => !placedTileIds.includes(t.id));
-    const nextId = findHintTileId(targetWord, placedTileIds.length, remaining);
+    const nextId = findHintUnitTileId(expectedUnits, placedTileIds.length, remaining);
     setHintTileId(nextId);
-    const nextChar = targetWord[placedTileIds.length];
-    if (nextChar) {
-      setStepCHint(`Look for the glowing "${nextChar}" tile!`);
-      speakAloud(`The next letter is ${nextChar}`, 0.78);
+    const nextUnit = expectedUnits[placedTileIds.length];
+    if (nextUnit) {
+      const isTeam = nextUnit.length > 1;
+      const msg = isTeam
+        ? `Look for the glowing "${nextUnit}" sound-team tile!`
+        : `Look for the glowing "${nextUnit}" tile!`;
+      setStepCHint(msg);
+      setBuddyMood('encourage');
+      setBuddyMessage(isTeam ? currentQuestion.soundCue : msg);
+      speakAloud(isTeam ? `Next comes the ${nextUnit.split('').join(' ')} team in ${targetWord}` : `Next comes ${nextUnit} in ${targetWord}`, 0.78);
     }
   };
 
@@ -173,7 +251,6 @@ export const PatternLab: React.FC<PatternLabProps> = ({
     }
   };
 
-  // Single clear instruction per step
   const instructionMeta =
     step === 'squish'
       ? {
@@ -183,12 +260,15 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       : step === 'trace'
       ? {
           icon: <Hand className="w-6 h-6 text-[#5F489E] shrink-0" aria-hidden="true" />,
-          text: `Step 2 of 3: Trace "${targetWord}" in rainbow foam with your finger.`,
+          text: `Step 2 of 3: Trace across "${targetWord}" in rainbow foam with your finger.`,
         }
       : step === 'build'
       ? {
           icon: <Blocks className="w-6 h-6 text-[#246A9E] shrink-0" aria-hidden="true" />,
-          text: 'Step 3 of 3: Tap the squishy letter tiles in order to build the word.',
+          text:
+            builderMode === 'chunks'
+              ? 'Step 3 of 3: Snap the sound-team tiles in order to build the word.'
+              : 'Step 3 of 3: Tap every single letter tile in order to build the word.',
         }
       : {
           icon: <Sparkles className="w-6 h-6 text-[#8A6300] shrink-0" aria-hidden="true" />,
@@ -196,13 +276,21 @@ export const PatternLab: React.FC<PatternLabProps> = ({
         };
 
   return (
-    <div className="relative py-4 flex flex-col items-center gap-6">
+    <div className="relative py-4 flex flex-col items-center gap-5">
       <ConfettiBurst active={step === 'celebrate'} />
 
       {/* 5 Squishy Bubbles Checklist */}
       <div className="w-full flex flex-col items-center gap-2">
-        <div className="text-base font-semibold text-[#5F5B74]">
-          Pattern Lab · {setName} · Word {wordIdx + 1} of {questions.length}
+        <div className="flex flex-wrap items-center justify-center gap-2 text-base font-semibold text-[#5F5B74]">
+          <span>
+            Pattern Lab · {setName} · Word {wordIdx + 1} of {questions.length}
+          </span>
+          {currentQuestion.isReviewSparkle && (
+            <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-[#FFF0B3] border border-[#E5B85C] text-[#6B4E12] text-sm font-bold">
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <span>Review Sparkle</span>
+            </span>
+          )}
         </div>
         <SquishyChecklist
           total={questions.length}
@@ -211,13 +299,37 @@ export const PatternLab: React.FC<PatternLabProps> = ({
         />
       </div>
 
-      {/* ONLY ONE clear instruction at a time + matching icon + Read Aloud */}
+      {/* Live Squishy Buddy Sidekick */}
+      <SquishyBuddy
+        buddyId={buddyId}
+        friendshipPoints={buddyFriendship}
+        accessoryId={buddyAccessoryId}
+        finish={buddyFinish}
+        mood={buddyMood}
+        message={buddyMessage}
+        muted={muted}
+      />
+
+      {/* Meaning & Context Strip (Picture cue + Spoken Sentence for homophones) */}
       <div className="w-full max-w-2xl bg-[#FFFDF9] border-2 border-[#E5DDD0] rounded-3xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-left">
-        <div className="flex items-start gap-3">
-          <div className="mt-1">{instructionMeta.icon}</div>
-          <p className="text-lg font-semibold text-[#2D2A3E] leading-relaxed">
-            {instructionMeta.text}
-          </p>
+        <div className="flex items-start gap-3.5">
+          <span
+            className="text-3xl sm:text-4xl leading-none select-none shrink-0 mt-0.5"
+            aria-hidden="true"
+          >
+            {currentQuestion.emoji}
+          </span>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              {instructionMeta.icon}
+              <p className="text-base sm:text-lg font-bold text-[#2D2A3E] leading-snug">
+                {instructionMeta.text}
+              </p>
+            </div>
+            <p className="text-base text-[#5F5B74] leading-relaxed">
+              &ldquo;{currentQuestion.sentence}&rdquo;
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <ReadAloudButton
@@ -227,9 +339,10 @@ export const PatternLab: React.FC<PatternLabProps> = ({
             rate={0.74}
           />
           <ReadAloudButton
-            textToSpeak={instructionMeta.text}
-            label="Read Step"
+            textToSpeak={currentQuestion.sentence}
+            label="Sentence"
             variant="soft"
+            rate={0.8}
           />
         </div>
       </div>
@@ -295,54 +408,91 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       {step === 'trace' && (
         <RainbowTraceCanvas
           word={targetWord}
+          pattern={currentQuestion.pattern}
+          soundCue={currentQuestion.soundCue}
           muted={muted}
-          onComplete={() => setStep('build')}
+          onComplete={() => {
+            setBuddyMood('idle');
+            setBuddyMessage(
+              builderMode === 'chunks'
+                ? 'Now snap the colour-coded sound boxes in order! Green tiles keep sound teams together.'
+                : 'Letter Challenge! Tap each letter in order to spell the word.'
+            );
+            setStep('build');
+          }}
         />
       )}
 
-      {/* STEP C: SQUISHY TILE BUILDER */}
+      {/* STEP C: SOUND-BOX CHUNK BUILDER (with Single-Letter Toggle) */}
       {step === 'build' && (
         <div className="w-full max-w-2xl flex flex-col items-center gap-6">
-          {/* Answer Slots */}
+          {/* Mode Switcher: Sound Chunks vs Single Letters */}
+          <div className="w-full flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm sm:text-base font-semibold text-[#5F5B74]">
+              {builderMode === 'chunks'
+                ? 'Sound-Box Mode: green tiles keep spelling teams together!'
+                : 'Single-Letter Challenge: build one letter at a time!'}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                playSquishPop(muted);
+                onToggleBuilderMode();
+              }}
+              className="squishy-press min-h-[48px] px-4 rounded-2xl bg-[#FFFDF9] hover:bg-[#F5EFE6] border-2 border-[#DFD6C7] text-[#45327A] font-bold text-sm sm:text-base cursor-pointer"
+            >
+              Switch to {builderMode === 'chunks' ? 'Single Letters' : 'Sound Boxes'}
+            </button>
+          </div>
+
+          {/* Elkonin Sound-Box Answer Slots */}
           <div className="w-full bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] px-5 py-8 shadow-[0_8px_0_#E8DFD1]">
             <div className="flex flex-wrap items-center justify-center gap-3">
-              {targetWord.split('').map((_, slotIdx) => {
+              {expectedUnits.map((unit, slotIdx) => {
                 const placedId = placedTileIds[slotIdx];
                 const placedTile = placedId ? tiles.find((t) => t.id === placedId) : null;
                 const isCurrent = slotIdx === placedTileIds.length;
+                const isTeamSlot = unit.length > 1;
                 return (
                   <div
-                    key={slotIdx}
-                    className={`min-w-[56px] min-h-[68px] sm:min-w-[64px] sm:min-h-[76px] px-3 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl font-bold dyslexia-word ${
+                    key={`${builderMode}-${slotIdx}`}
+                    className={`min-h-[68px] sm:min-h-[76px] px-4 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl font-bold dyslexia-word ${
+                      isTeamSlot ? 'min-w-[104px] sm:min-w-[124px]' : 'min-w-[58px] sm:min-w-[66px]'
+                    } ${
                       placedTile
                         ? 'bg-[#D9F7EA] border-3 border-[#8AD9B8] text-[#1D543D] animate-squish-pop'
                         : isCurrent
                         ? 'bg-[#FFF4DC] border-3 border-dashed border-[#E5B85C] text-[#A1761D]'
+                        : isTeamSlot
+                        ? 'bg-[#ECF9F2] border-2 border-dashed border-[#8AD9B8] text-[#8AD9B8]'
                         : 'bg-[#F7F1E7] border-2 border-[#DFD6C7] text-[#B5AEC4]'
                     }`}
                   >
-                    {placedTile ? placedTile.letter : ''}
+                    {placedTile ? placedTile.letter : isTeamSlot ? '•••' : ''}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Tactile Scrambled Tiles */}
+          {/* Tactile Scrambled Sound / Letter Tiles */}
           <div className="flex flex-wrap items-center justify-center gap-4">
             {tiles.map((tile, idx) => {
               const used = placedTileIds.includes(tile.id);
               const isWobbling = wobblingTileId === tile.id;
               const isHinted = hintTileId === tile.id;
+              const isTeam = Boolean(tile.isPattern && tile.letter.length > 1);
               return (
                 <button
                   key={tile.id}
                   type="button"
                   disabled={used}
                   onClick={() => handleTileTap(tile)}
-                  aria-label={`Letter ${tile.letter}`}
-                  className={`squishy-press relative min-w-[68px] min-h-[72px] sm:min-w-[76px] sm:min-h-[80px] px-4 rounded-3xl border-3 text-3xl sm:text-4xl font-bold dyslexia-word cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
-                    TILE_PASTELS[idx % TILE_PASTELS.length]
+                  aria-label={isTeam ? `Sound team ${tile.letter}` : `Letter ${tile.letter}`}
+                  className={`squishy-press relative min-h-[72px] sm:min-h-[80px] px-5 rounded-3xl border-3 text-3xl sm:text-4xl font-bold dyslexia-word cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
+                    isTeam
+                      ? 'min-w-[96px] bg-[#D9F7EA] border-[#52B788] text-[#1D543D] shadow-[0_6px_0_#52B788]'
+                      : `min-w-[68px] sm:min-w-[76px] ${TILE_PASTELS[idx % TILE_PASTELS.length]}`
                   } ${used ? 'opacity-20 scale-90 cursor-default shadow-none' : ''} ${
                     isWobbling ? 'animate-gentle-wobble' : ''
                   } ${isHinted ? 'animate-hint-pulse ring-4 ring-[#F5C443]' : ''}`}
@@ -380,8 +530,17 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       {step === 'celebrate' && (
         <div className="w-full max-w-2xl bg-[#D9F7EA] border-3 border-[#8AD9B8] rounded-[2rem] p-7 shadow-[0_8px_0_#8AD9B8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 text-left animate-squish-pop">
           <div className="space-y-2">
-            <div className="text-2xl font-bold text-[#1D543D]">
-              You built &ldquo;{targetWord}&rdquo;!
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-3xl" aria-hidden="true">
+                {currentQuestion.emoji}
+              </span>
+              <span className="text-2xl font-bold text-[#1D543D]">
+                You built &ldquo;{targetWord}&rdquo;!
+              </span>
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FFF4DC] border border-[#E5B85C] text-[#6B4E12] text-sm font-bold">
+                <Star className="w-4 h-4 fill-[#F5B82E] text-[#C98A0C]" aria-hidden="true" />
+                <span>+5 Stars</span>
+              </span>
             </div>
             <p className="text-lg text-[#207251]">{pickEffortPraise(wordIdx)}</p>
           </div>
