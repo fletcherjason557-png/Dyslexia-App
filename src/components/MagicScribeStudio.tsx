@@ -146,20 +146,20 @@ export const MagicScribeStudio: React.FC<MagicScribeStudioProps> = ({
   const handleAddStarter = () => {
     playSquishPop(muted);
     const heroes = selectedSquishies.join(' and ');
-    const starter = `One day, ${heroes} arrived at ${setting} and bounced right into a squishy surprise!`;
+    const starter = `Right before the big encore, ${heroes} arrived at ${setting} and spotted a shimmering Honmoon surprise!`;
     setStoryText((prev) => (prev.trim() ? `${prev.trim()} ${starter}` : starter));
   };
 
   const handleSave = () => {
     const cleanText = storyText.trim();
     if (!cleanText) {
-      setSpeechNotice('Speak or write a sentence first before saving to your shelf!');
+      setSpeechNotice('Speak or write a sentence first before saving to your notebook!');
       return;
     }
     playSparkleChime(muted);
     const newStory: SavedUserStory = {
       id: `user-story-${Date.now()}`,
-      title: title.trim() || `${selectedSquishies.join(' & ')} Adventure`,
+      title: title.trim() || `${selectedSquishies.join(' & ')} Encore`,
       squishies: selectedSquishies,
       setting,
       text: cleanText,
@@ -183,7 +183,7 @@ export const MagicScribeStudio: React.FC<MagicScribeStudioProps> = ({
 
       <div className="w-full flex flex-col items-center gap-2">
         <div className="text-base font-semibold text-[#5F5B74]">
-          Magic Scribe Studio · Dictate Your Own Story (+15 Stars per Story!)
+          Zoey&rsquo;s Lyric &amp; Story Studio · Dictate Your Own Story (+15 Honmoon Stars!)
         </div>
         <SquishyChecklist total={3} completedCount={completedSteps} currentIndex={completedSteps} label="Story Steps" />
       </div>
@@ -193,20 +193,20 @@ export const MagicScribeStudio: React.FC<MagicScribeStudioProps> = ({
         <div className="flex items-start gap-3">
           <Mic className="w-6 h-6 text-[#9E3861] mt-1 shrink-0" aria-hidden="true" />
           <p className="text-lg font-semibold text-[#2D2A3E] leading-relaxed">
-            Pick 2 squishies and a silly place, then tap the microphone to tell your story out loud!
+            Pick 2 K-Pop Demon Hunters stars and a concert setting, then tap the mic to tell your story out loud!
           </p>
         </div>
         <ReadAloudButton
-          textToSpeak="Pick 2 squishies and a silly place, then tap Speak My Story to tell your own story out loud without worrying about spelling! Every saved story earns 15 Squishy Stars."
+          textToSpeak="Pick 2 K-Pop Demon Hunters stars and a fun setting, then tap Speak My Story to tell your own adventure out loud without worrying about spelling! Every saved story earns 15 Honmoon Stars."
           label="Read Step"
           variant="soft"
         />
       </div>
 
-      {/* Step 1: Pick 2 Squishies */}
+      {/* Step 1: Pick 2 Stars */}
       <section className="w-full max-w-3xl bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] p-6 space-y-4 text-left">
         <h2 className="text-xl font-bold text-[#2D2A3E]">
-          1. Pick 2 Squishy Stars ({selectedSquishies.length}/2 picked)
+          1. Pick 2 Idol Stars ({selectedSquishies.length}/2 picked)
         </h2>
         <div className="flex flex-wrap gap-3">
           {availableSquishies.map((toy) => {
@@ -234,7 +234,7 @@ export const MagicScribeStudio: React.FC<MagicScribeStudioProps> = ({
           })}
         </div>
 
-        <h2 className="text-xl font-bold text-[#2D2A3E] pt-3">2. Pick a Silly Setting</h2>
+        <h2 className="text-xl font-bold text-[#2D2A3E] pt-3">2. Pick a Concert Setting</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {SILLY_SETTINGS.map((place) => {
             const active = setting === place;
@@ -340,7 +340,7 @@ export const MagicScribeStudio: React.FC<MagicScribeStudioProps> = ({
         {savedConfirm && (
           <div className="flex flex-wrap items-center gap-2.5 bg-[#D9F7EA] border-2 border-[#8AD9B8] text-[#1D543D] rounded-2xl px-5 py-3.5 font-bold text-lg animate-squish-pop">
             <Star className="w-6 h-6 fill-[#F5B82E] text-[#C98A0C] shrink-0" aria-hidden="true" />
-            <span>Saved to your Story Shelf &amp; earned +15 Squishy Stars! What a brilliant storyteller!</span>
+            <span>Saved to your Lyric Notebook &amp; earned +15 Honmoon Stars! Zoey would love this story!</span>
           </div>
         )}
       </section>

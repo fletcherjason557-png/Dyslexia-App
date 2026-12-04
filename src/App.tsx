@@ -402,7 +402,7 @@ export default function App() {
           {
             id: `log-${Date.now()}`,
             dateLabel: formatTodayLabel(),
-            summary: `Created Magic Scribe story: "${newStory.title}"`,
+            summary: `Created Lyric Studio story: "${newStory.title}"`,
           },
           ...prev.effortLog,
         ].slice(0, 20),
@@ -427,14 +427,14 @@ export default function App() {
   };
 
   const screenTitle: Record<AppScreen, string> = {
-    home: 'Squish & Spell',
-    pattern_lab: 'Multisensory Pattern Lab',
+    home: 'Honmoon Spell!',
+    pattern_lab: 'Pattern Rehearsal Lab',
     word_arcade: 'Word Games Arcade',
     story_lounge: 'Story Lounge',
-    magic_scribe: 'Magic Scribe Studio',
-    shelf: 'Squishy Shelf & Boutique',
-    calm: 'Calm Corner',
-    reward: 'Mystery Squishy Box',
+    magic_scribe: 'Zoey’s Lyric & Story Studio',
+    shelf: 'Idol Crew & Stage Boutique',
+    calm: 'Backstage Chill Lounge',
+    reward: 'Mystery Stage Box',
   };
 
   const buddyAccessoryId = progress.equippedAccessories[progress.activeBuddyId] ?? null;

@@ -30,126 +30,126 @@ export interface SavedUserStory {
 }
 
 export const SILLY_SETTINGS: string[] = [
-  'A Giant Jelly Castle',
-  'The Moon Made of Marshmallows',
-  'An Underwater Doughnut Shop',
-  'A Treehouse Full of Disco Frogs',
-  'A Secret Library of Glowing Clouds',
-  'The Great Bouncy Pillow Train',
+  'The Golden Honmoon Concert Stage',
+  'A Neon Rooftop Above Seoul',
+  'The Backstage Ramyeon Noodle Bar',
+  'Derpy Tiger’s Secret Pillow Fort',
+  'HUNTR/X’s Sparkly Tour Bus',
+  'The Starlight Practice Studio',
 ];
 
 export const SAMPLE_LOUNGE_STORIES: LoungeStory[] = [
   {
-    id: 'jelly-telescope-adventure',
-    title: 'Nice Cube and the Moonbeam Picnic',
-    starring: ['Nice Cube', 'Dream Drop'],
+    id: 'zoey-bright-rooftop',
+    title: 'Zoey and the Bright Rooftop Concert',
+    starring: ['Zoey', 'Derpy Tiger'],
     patternTag: '-ight',
     focusWords: ['bright', 'night', 'light', 'sight'],
     turns: [
       {
         role: 'parent',
-        text: 'One cosy Tuesday night, Nice Cube stacked three fluffy marshmallows into a tiny sofa on the windowsill. Dream Drop floated down beside him carrying a bright lantern and a basket of glow-in-the-dark blueberries.',
+        text: 'One sparkly Saturday night above Seoul, Zoey flipped open her favourite sticker-covered lyric notebook on the rooftop. Thousands of pastel concert lightsticks began to glow across the city, making the Golden Honmoon shine so bright.',
       },
       {
         role: 'child',
-        text: 'The soft moonlight was a lovely sight!',
+        text: 'The starry rooftop was a magical sight!',
       },
       {
         role: 'parent',
-        text: 'Suddenly, a sleepy garden hedgehog peeked over the flowerpots and sniffed the blueberry jam. Dream Drop giggled so hard that a tiny rainbow bubble popped right out of his nose and bounced across the grass like a bouncy ball.',
+        text: 'Suddenly, Derpy Tiger bounded out of a cardboard box wearing Zoey’s oversized sunglasses and accidentally bumped a flowerpot onto the sofa. Zoey laughed so hard she wrote a brand-new rap verse about fluffy blue tigers right on the spot.',
       },
       {
         role: 'child',
-        text: 'They shared the snacks under the bright light.',
+        text: 'Zoey sang under the warm stage light!',
       },
     ],
     sparkQuestion: {
-      prompt: 'Who peeked over the flowerpots to sniff the blueberry jam?',
-      options: ['A sleepy garden hedgehog', 'A purple dinosaur', 'A disco frog'],
+      prompt: 'What was Derpy Tiger wearing when he bounded out of the cardboard box?',
+      options: ['Zoey’s oversized sunglasses', 'A sparkly cape', 'Roller skates'],
       answerIndex: 0,
-      celebration: 'Spot on! The sleepy garden hedgehog loved the blueberry jam!',
+      celebration: 'Spot on! Derpy Tiger looked hilarious in Zoey’s oversized sunglasses!',
     },
   },
   {
-    id: 'peach-steam-express',
-    title: 'Jelly Dohnut and the Peach Steam Train',
-    starring: ['Jelly Dohnut', 'Nice Cream Cone'],
+    id: 'derpy-peach-ramyeon',
+    title: 'Derpy Tiger and the Peach Steam Feast',
+    starring: ['Derpy Tiger', 'Zoey'],
     patternTag: 'ea',
     focusWords: ['dream', 'peach', 'steam', 'clean', 'leaf'],
     turns: [
       {
         role: 'parent',
-        text: 'Jelly Dohnut had always wanted to ride the Pastel Express, a tiny railway powered by sweet strawberry steam. At the platform, Nice Cream Cone waved a shiny green leaf as a ticket and hopped aboard without melting a single scoop.',
+        text: 'After vocal rehearsal, Zoey and Mira boiled a giant kettle backstage until clouds of cosy steam floated across the dressing room. Bobby set out crispy snacks, chilled peach tea, and bowls of warm ramyeon on the sparkling clean table.',
       },
       {
         role: 'child',
-        text: 'Jelly Dohnut packed a sweet peach snack.',
+        text: 'Zoey sipped her sweet peach drink.',
       },
       {
         role: 'parent',
-        text: 'With a cheerful toot, the train zoomed through clouds of vanilla mist, leaving every carriage sparkling clean. Even the conductor wore rainbow sprinkles on his cap and sang silly rhymes all the way to Cushion Valley.',
+        text: 'Derpy Tiger sniffed a tiny green mint leaf that drifted off the teacup and sneezed out a shimmering blue bubble. Sussie Magpie swooped down, popped the bubble with his beak, and bowed like a tiny pop star.',
       },
       {
         role: 'child',
-        text: 'It felt just like a happy dream!',
+        text: 'It felt just like a funny dream!',
       },
     ],
     sparkQuestion: {
-      prompt: 'What did Nice Cream Cone wave as a train ticket?',
-      options: ['A golden spoon', 'A shiny green leaf', 'A cosy scarf'],
+      prompt: 'What drifted off the teacup and made Derpy Tiger sneeze a blue bubble?',
+      options: ['A golden feather', 'A tiny green mint leaf', 'A glitter sticker'],
       answerIndex: 1,
-      celebration: 'Brilliant listening! Nice Cream Cone waved a shiny green leaf!',
+      celebration: 'Brilliant listening! The tiny green mint leaf tickled Derpy Tiger’s nose!',
     },
   },
   {
-    id: 'potion-station-mixup',
-    title: 'Groovy Glob at Potion Station',
-    starring: ['Groovy Glob', 'Sparkle Heart'],
+    id: 'mira-potion-station',
+    title: 'Mira’s Sparkle Potion at Seoul Station',
+    starring: ['Mira', 'Rumi'],
     patternTag: '-tion',
     focusWords: ['station', 'action', 'potion', 'motion'],
     turns: [
       {
         role: 'parent',
-        text: 'Deep inside Cloud Central station, Groovy Glob opened a tiny booth selling fizzing giggle potion in pastel teacups. One drop made your eyebrows wiggle, and two drops turned your trainers into jelly springs!',
+        text: 'Before boarding the tour express at Seoul station, Mira shook up her famous strawberry-ginger sparkle potion to keep HUNTR/X energised. One sip made Zoey’s pen scribble rhymes twice as fast, and two sips made Mira spin like a tornado!',
       },
       {
         role: 'child',
-        text: 'Sparkle Heart jumped straight into action!',
+        text: 'Rumi and Mira jumped into action!',
       },
       {
         role: 'parent',
-        text: 'When a mischievous breeze tipped over a jar of glitter bubbles, the whole station began bouncing in slow motion. Groovy Glob laughed, shifted from strawberry pink to sunny gold, and caught every bubble in a soup ladle.',
+        text: 'When a mischievous little shadow gremlin tried to tangle the microphone cables, HUNTR/X harmonised together in smooth motion. A golden shimmer swept across the platform and sent the grumpy shadow tumbling back into a puff of glitter.',
       },
       {
         role: 'child',
-        text: 'The bubbly potion made the whole crowd cheer!',
+        text: 'The crowd cheered for their golden potion!',
       },
     ],
     sparkQuestion: {
-      prompt: 'What happened when two drops of giggle potion landed on your trainers?',
-      options: ['They turned into jelly springs', 'They sang opera', 'They grew wings'],
+      prompt: 'What did the sneaky little shadow gremlin try to tangle at the station?',
+      options: ['The microphone cables', 'Bobby’s shoelaces', 'The train curtains'],
       answerIndex: 0,
-      celebration: 'You remembered! Two drops turned trainers into bouncy jelly springs!',
+      celebration: 'You remembered! HUNTR/X saved the microphone cables with their harmony!',
     },
   },
   {
-    id: 'brave-pillow-knight',
-    title: 'Cool Cat and the Pillow Fort Knight',
-    starring: ['Cool Cat', 'Mello Mallo'],
+    id: 'rumi-backstage-knight',
+    title: 'Rumi and the Backstage Pillow Knight',
+    starring: ['Rumi', 'Zoey'],
     patternTag: 'kn-',
     focusWords: ['knight', 'knock', 'knee', 'knot'],
     turns: [
       {
         role: 'parent',
-        text: 'On a rainy Saturday morning, Mello Mallo draped two lavender blankets over the armchairs and declared himself the bravest pillow knight in the lounge. He tied a neat knot at each corner so the cosy roof would never wobble.',
+        text: 'On a rainy afternoon inside the tour bus, Zoey draped glittery blankets over the bunk beds and crowned Derpy Tiger the bravest pillow knight in Korea. Rumi carefully tied a neat knot at each corner so their cosy fort roof stayed sturdy.',
       },
       {
         role: 'child',
-        text: 'Tap, tap! Cool Cat gave a gentle knock.',
+        text: 'Tap, tap! Bobby gave a gentle knock.',
       },
       {
         role: 'parent',
-        text: 'Cool Cat crawled inside wearing tiny pastel sunglasses and balancing a plate of warm crumpets on one knee. Together they listened to the rain patter outside and invented three secret handshakes for their fort club.',
+        text: 'Bobby ducked inside carrying warm honey biscuits balanced on one knee and handed out pastel notebooks for lyric brainstorming. Together they laughed, listened to the rain outside, and invented a brand-new encore chorus.',
       },
       {
         role: 'child',
@@ -157,53 +157,53 @@ export const SAMPLE_LOUNGE_STORIES: LoungeStory[] = [
       },
     ],
     sparkQuestion: {
-      prompt: 'Why did Mello Mallo tie a knot at each corner of the blankets?',
-      options: ['To trap a dragon', 'So the cosy roof would never wobble', 'To make a hammock'],
+      prompt: 'Why did Rumi tie a neat knot at each corner of the blankets?',
+      options: ['To trap a shadow', 'So the cosy fort roof stayed sturdy', 'To make a hammock'],
       answerIndex: 1,
-      celebration: 'Awesome detail spotting! The knots kept the pillow fort roof steady!',
+      celebration: 'Awesome detail spotting! The knots kept their tour-bus fort roof sturdy!',
     },
   },
   {
-    id: 'nature-picture-quest',
-    title: 'Groovy Shroom’s Woodland Picture Hunt',
-    starring: ['Groovy Shroom', 'Rainbow Glob'],
+    id: 'sussie-picture-quest',
+    title: 'Sussie Magpie’s Rooftop Picture Hunt',
+    starring: ['Sussie Magpie', 'Zoey'],
     patternTag: '-ture',
     focusWords: ['picture', 'nature', 'future', 'capture'],
     turns: [
       {
         role: 'parent',
-        text: 'Groovy Shroom loved exploring the mossy woodland behind the garden shed with a cardboard camera. Today, he and Rainbow Glob were on a grand nature hunt to capture the silliest woodland moments.',
+        text: 'Sussie Magpie loved fluttering above Namsan Park with a tiny toy camera strapped gently beside his wing. Today, he and Zoey were on a grand nature walk to capture the funniest behind-the-scenes snapshots for the HUNTR/X fanbook.',
       },
       {
         role: 'child',
-        text: 'Click! They snapped a funny squirrel picture.',
+        text: 'Click! They snapped a funny tiger picture.',
       },
       {
         role: 'parent',
-        text: 'First they spotted a beetle wearing a dewdrop hat, and then two hedgehogs playing hide-and-seek behind a flowerpot. Rainbow Glob promised that in the future they would open the world’s cosiest woodland photo gallery.',
+        text: 'First they photographed Derpy Tiger balancing a tangerine on his nose, and then Mira practising a moonwalk beside a cherry blossom tree. Zoey grinned and promised that in the future their scrapbook would be the happiest book in the studio.',
       },
       {
         role: 'child',
-        text: 'Nature is full of tiny magic surprises!',
+        text: 'Nature is full of sparkly song ideas!',
       },
     ],
     sparkQuestion: {
-      prompt: 'What tiny hat was the woodland beetle wearing?',
-      options: ['A strawberry cap', 'A dewdrop hat', 'A tin crown'],
+      prompt: 'What was Derpy Tiger balancing on his nose in the funny snapshot?',
+      options: ['A golden microphone', 'A tangerine', 'A tiny drumstick'],
       answerIndex: 1,
-      celebration: 'Great memory! The beetle was wearing a sparkly dewdrop hat!',
+      celebration: 'Great memory! Derpy Tiger was balancing a bright tangerine on his nose!',
     },
   },
   {
-    id: 'floating-toast-boat',
-    title: 'Snowball Crunch and the Floating Toast Boat',
-    starring: ['Snowball Crunch', 'Swirl Cube'],
+    id: 'bobby-floating-toast',
+    title: 'Bobby and the Floating Toast Boat',
+    starring: ['Bobby', 'Derpy Tiger'],
     patternTag: 'oa',
     focusWords: ['float', 'toast', 'cloak', 'coast'],
     turns: [
       {
         role: 'parent',
-        text: 'Down by the pastel blueberry coast, Snowball Crunch launched an unsinkable boat carved from a giant slice of crunchy toast. Swirl Cube climbed aboard wearing a glittery purple cloak that flapped proudly in the breeze.',
+        text: 'During a sunny beach holiday along the Busan coast, Bobby imagined launching an unsinkable picnic boat carved from a giant slice of crunchy honey toast. Zoey climbed aboard wearing a glittery lilac cloak that flapped proudly in the sea breeze.',
       },
       {
         role: 'child',
@@ -211,7 +211,7 @@ export const SAMPLE_LOUNGE_STORIES: LoungeStory[] = [
       },
       {
         role: 'parent',
-        text: 'A friendly pod of dolphins popped up beside them and tossed marshmallow rings high into the salty air. Snowball Crunch crinkled with joy and steered carefully past Bubble Rock all the way to Waffle Cove.',
+        text: 'A playful pod of dolphins leaped beside the waves and splashed sparkling droplets right onto Derpy Tiger’s whiskers. Everyone cheered, waved their glowing lightsticks, and sang their summer beach song all the way to the pier.',
       },
       {
         role: 'child',
@@ -219,10 +219,10 @@ export const SAMPLE_LOUNGE_STORIES: LoungeStory[] = [
       },
     ],
     sparkQuestion: {
-      prompt: 'What was Snowball Crunch’s unsinkable boat made from?',
-      options: ['A giant slice of toast', 'A marshmallow cloud', 'A cardboard box'],
+      prompt: 'What was Bobby’s imaginary unsinkable picnic boat made from?',
+      options: ['A giant slice of honey toast', 'A tour bus roof', 'A neon lightstick'],
       answerIndex: 0,
-      celebration: 'Nailed it! They sailed in a giant crunchy toast boat!',
+      celebration: 'Nailed it! They sailed in a giant crunchy slice of honey toast!',
     },
   },
 ];
@@ -230,10 +230,10 @@ export const SAMPLE_LOUNGE_STORIES: LoungeStory[] = [
 export const SAMPLE_SAVED_STORIES: SavedUserStory[] = [
   {
     id: 'sample-scribe-1',
-    title: 'The Marshmallow Rocket',
-    squishies: ['Nice Cube', 'Dream Drop'],
-    setting: 'The Moon Made of Marshmallows',
-    text: 'Nice Cube and Dream Drop zoomed to the marshmallow moon in a sparkly laundry basket. When they landed, everything went boing under their feet like a giant mattress!',
+    title: 'Zoey and the Marshmallow Encore',
+    squishies: ['Zoey', 'Derpy Tiger'],
+    setting: 'The Golden Honmoon Concert Stage',
+    text: 'Zoey and Derpy Tiger zoomed onto the Golden Honmoon concert stage with sparkly microphones. When Derpy Tiger accidentally bounced on the drum pad, the whole crowd clapped along to the funniest K-pop beat ever!',
     createdAt: 'Sample Story',
   },
 ];
@@ -250,12 +250,12 @@ export function getFullStoryText(story: LoungeStory): string {
 }
 
 /**
- * Generates a cheerful 3-sentence British English story locally whenever the AI API
- * is unavailable or offline, guaranteeing every practised word appears naturally.
+ * Generates a cheerful 3-sentence British English K-Pop Demon Hunters story locally
+ * whenever the AI API is unavailable or offline, guaranteeing every practised word appears naturally.
  */
 export function buildOfflineFallbackStory(
-  squishyName: string,
-  squishyTrait: string,
+  heroName: string,
+  heroTrait: string,
   words: string[]
 ): string {
   const clean = Array.from(new Set(words.map((w) => w.trim()).filter(Boolean)));
@@ -264,12 +264,12 @@ export function buildOfflineFallbackStory(
   const w2 = clean[2] ?? 'magic';
   const extras = clean.slice(3);
 
-  const sentence1 = `One cosy afternoon, ${squishyName}, ${squishyTrait}, discovered a sparkly secret note mentioning "${w0}" and "${w1}".`;
+  const sentence1 = `Right before the big encore, ${heroName}, ${heroTrait}, spotted a glowing Honmoon clue with the words "${w0}" and "${w1}".`;
   const sentence2 =
     extras.length > 0
-      ? `${squishyName} bounced happily past a pillow castle, giggling about ${w2} along with ${extras.join(' and ')}!`
-      : `${squishyName} did three giant jelly somersaults and cheered all about ${w2}!`;
-  const sentence3 = `By teatime, every squishy on the shelf clapped and celebrated how brilliantly you worked through your words!`;
+      ? `${heroName} dashed backstage past Zoey’s lyric board, singing a cheerful rhyme about ${w2} along with ${extras.join(' and ')}!`
+      : `${heroName} spun a glowing starlight baton and sang a cheerful chorus all about ${w2}!`;
+  const sentence3 = `The Golden Honmoon shimmered brightly above the arena as the whole HUNTR/X crew cheered for your brilliant word power!`;
 
   return `${sentence1} ${sentence2} ${sentence3}`;
 }

@@ -127,8 +127,8 @@ export const PatternLab: React.FC<PatternLabProps> = ({
     setBuddyMood('idle');
     setBuddyMessage(
       currentQuestion.isReviewSparkle
-        ? `Sparkle Replay! You have met "${currentQuestion.word}" before—let us squish it again!`
-        : `Listen closely for the pattern chunk inside "${currentQuestion.word}"!`
+        ? `Encore Replay! You have met "${currentQuestion.word}" before—let us power it up again!`
+        : `Listen closely for the pattern team inside "${currentQuestion.word}"!`
     );
     speakAloud(currentQuestion.word, 0.74);
   }, [wordIdx, currentQuestion]);
@@ -170,7 +170,7 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       setSquishedOption(option);
       setStepAHint(null);
       setBuddyMood('cheer');
-      setBuddyMessage(`Squish-tastic! "${currentQuestion.pattern}" completes "${targetWord}"! Now trace it in rainbow foam.`);
+      setBuddyMessage(`Starlight hit! "${currentQuestion.pattern}" completes "${targetWord}"! Now trace it in rainbow glow.`);
       playSparkleChime(muted);
       speakAloud(targetWord, 0.76);
       window.setTimeout(() => {
@@ -203,7 +203,7 @@ export const PatternLab: React.FC<PatternLabProps> = ({
         playSparkleChime(muted);
         speakAloud(targetWord, 0.78);
         setBuddyMood('cheer');
-        setBuddyMessage(`Woohoo! +5 Squishy Stars for building "${targetWord}"!`);
+        setBuddyMessage(`Encore! +5 Honmoon Stars for building "${targetWord}"!`);
         onWordPracticed(targetWord, { wobbles: wobbleCount, hintsUsed });
         setStep('celebrate');
       } else {
@@ -216,7 +216,7 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       setWobblingTileId(tile.id);
       setStepCHint('Nice try! Listen to the next sound chunk, or tap Hint for a glow.');
       setBuddyMood('encourage');
-      setBuddyMessage('Almost! Take a slow breath and tap Hint anytime if you want a golden glow.');
+      setBuddyMessage('Almost! Take a slow breath and tap Hint anytime for a golden stage glow.');
       window.setTimeout(() => {
         setWobblingTileId((prev) => (prev === tile.id ? null : prev));
       }, 480);
@@ -255,12 +255,12 @@ export const PatternLab: React.FC<PatternLabProps> = ({
     step === 'squish'
       ? {
           icon: <Sparkles className="w-6 h-6 text-[#2E8B67] shrink-0" aria-hidden="true" />,
-          text: 'Step 1 of 3: Squish the jelly cube that completes this word.',
+          text: 'Step 1 of 3: Tap the glowing stage block that completes this word.',
         }
       : step === 'trace'
       ? {
           icon: <Hand className="w-6 h-6 text-[#5F489E] shrink-0" aria-hidden="true" />,
-          text: `Step 2 of 3: Trace across "${targetWord}" in rainbow foam with your finger.`,
+          text: `Step 2 of 3: Trace across "${targetWord}" in neon rainbow glow.`,
         }
       : step === 'build'
       ? {

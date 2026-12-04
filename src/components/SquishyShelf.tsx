@@ -52,7 +52,7 @@ interface SquishyShelfProps {
   onOpenCalmCorner: () => void;
 }
 
-const GIGGLE_PHRASES = ['Hehe!', 'Squish!', 'Boing!', 'Pop!', 'Wheee!'];
+const GIGGLE_PHRASES = ['Encore!', 'Shine!', 'Let’s go!', 'Starlight!', 'Golden!'];
 
 export const SquishyShelf: React.FC<SquishyShelfProps> = ({
   initialTab = 'collection',
@@ -93,7 +93,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
   const handleSquishTap = (toy: SquishyToy, isUnlocked: boolean) => {
     if (!isUnlocked) {
       playSquishPop(muted);
-      speakAloud('Finish a round in Pattern Lab, Word Arcade, or Story Lounge to unlock this mystery squishy!');
+      speakAloud('Finish a round in Pattern Lab, Word Arcade, or Story Lounge to unlock this mystery character!');
       return;
     }
 
@@ -126,31 +126,31 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
     }
     if (squishyStars < cost) {
       playSoftBoing(muted);
-      setShopNotice(`You need ${cost - squishyStars} more Squishy Stars for ${name}! Play a quick round to earn more!`);
+      setShopNotice(`You need ${cost - squishyStars} more Honmoon Stars for ${name}! Play a quick round to earn more!`);
       return;
     }
     playSparkleChime(muted);
     onBuyAccessory(accId, cost);
     onEquipAccessory(selectedToy.id, accId);
-    setShopNotice(`Yay! You unlocked ${name} and popped it onto ${selectedToy.name}!`);
+    setShopNotice(`Encore! You unlocked ${name} and styled ${selectedToy.name}!`);
   };
 
   const handlePurchaseTheme = (themeId: string, name: string, cost: number) => {
     if (ownedShelfThemes.includes(themeId)) {
       playSquishPop(muted);
       onSelectTheme(themeId);
-      setShopNotice(`Your shelf is now styled as ${name}!`);
+      setShopNotice(`Your stage room is now styled as ${name}!`);
       return;
     }
     if (squishyStars < cost) {
       playSoftBoing(muted);
-      setShopNotice(`You need ${cost - squishyStars} more Squishy Stars for ${name}!`);
+      setShopNotice(`You need ${cost - squishyStars} more Honmoon Stars for ${name}!`);
       return;
     }
     playSparkleChime(muted);
     onBuyTheme(themeId, cost);
     onSelectTheme(themeId);
-    setShopNotice(`Welcome to your new ${name} shelf!`);
+    setShopNotice(`Welcome to your new ${name}!`);
   };
 
   return (
@@ -162,16 +162,16 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-2xl font-bold text-[#2D2A3E]">
-              {unlockedIds.length} of {SQUISHY_COLLECTION.length} Squishies · {squishyStars} Stars
+              {unlockedIds.length} of {SQUISHY_COLLECTION.length} Crew Unlocked · {squishyStars} Honmoon Stars
             </h2>
             <p className="text-lg text-[#5F5B74]">
-              Dress up your squishies, pick your study buddy, and explore your Brain Superpowers!
+              Style Zoey and the HUNTR/X crew, pick your study buddy, and explore your Brain Superpowers!
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <ReadAloudButton
-              textToSpeak="Welcome to your Squishy Shelf and Boutique! Tap a squishy to dress it up or make it your study buddy, spend Squishy Stars in the Boutique, and check your Brain Superpowers."
+              textToSpeak="Welcome to your Idol Crew and Stage Boutique! Tap any unlocked character to style them or make them your study buddy, spend Honmoon Stars in the Boutique, and check your Brain Superpowers."
               label="Read Aloud"
               variant="primary"
             />
@@ -184,13 +184,13 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
               className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-5 py-3 rounded-2xl bg-[#C7E8FF] hover:bg-[#B2DEFC] border-2 border-[#86C7F7] text-[#1D4E75] font-bold text-base shadow-[0_4px_0_#86C7F7] cursor-pointer"
             >
               <CloudRain className="w-5 h-5" aria-hidden="true" />
-              <span>Calm Corner</span>
+              <span>Chill Lounge</span>
             </button>
           </div>
         </div>
 
         {/* 3 Clean Tabs */}
-        <div role="tablist" aria-label="Shelf Sections" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div role="tablist" aria-label="Idol Crew Sections" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             type="button"
             role="tab"
@@ -206,7 +206,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
             }`}
           >
             <Sparkles className="w-5 h-5" aria-hidden="true" />
-            <span>My Squishies &amp; Buddy</span>
+            <span>Idol Crew &amp; Buddy</span>
           </button>
 
           <button
@@ -224,7 +224,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
             }`}
           >
             <ShoppingBag className="w-5 h-5" aria-hidden="true" />
-            <span>Squishy Boutique</span>
+            <span>Stage Boutique</span>
           </button>
 
           <button
@@ -326,9 +326,9 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
             </div>
           </section>
 
-          {/* 12 Squishies Shelf Grid */}
+          {/* 12 Crew Shelf Grid */}
           <section
-            aria-label="Squishy Collection"
+            aria-label="Idol Crew Collection"
             className={`${currentTheme.bgClass} border-2 ${currentTheme.borderClass} rounded-[2rem] p-5 sm:p-6`}
           >
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
@@ -348,7 +348,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
                     onClick={() => handleSquishTap(toy, isUnlocked)}
                     aria-label={
                       isUnlocked
-                        ? `${toy.name}. Tap to select, squish, and shift colour.`
+                        ? `${toy.name}. Tap to select, chime, and shift outfit colour.`
                         : `${toy.name}, locked. Play to unlock.`
                     }
                     className={`squishy-press relative flex flex-col items-center justify-between gap-3 p-5 min-h-[230px] rounded-[2rem] border-3 text-left cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
@@ -367,7 +367,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
 
                     {isUnlocked && finish !== 'classic' && (
                       <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-[#FFF0B3] border border-[#E5B85C] text-[#6B4E12] font-bold text-xs">
-                        {finish === 'galaxy' ? '🌌' : '✨'}
+                        {finish === 'galaxy' ? '🌟' : '✨'}
                       </span>
                     )}
 
@@ -393,7 +393,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
 
                     <div className="w-full space-y-1">
                       <div className="text-lg font-bold text-[#2D2A3E]">
-                        {isUnlocked ? toy.name : 'Mystery Squishy'}
+                        {isUnlocked ? toy.name : 'Mystery Star'}
                       </div>
                       <div className="text-sm text-[#5F5B74] leading-snug">
                         {isUnlocked ? toy.tagline : 'Play a round to unlock'}
@@ -407,7 +407,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
         </div>
       )}
 
-      {/* ===================== TAB 2: SQUISHY BOUTIQUE ===================== */}
+      {/* ===================== TAB 2: STAGE BOUTIQUE ===================== */}
       {tab === 'boutique' && (
         <div className="space-y-8">
           {/* Dressing target picker */}
@@ -421,10 +421,10 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
               />
               <div>
                 <div className="text-lg font-bold text-[#2D2A3E]">
-                  Dressing up: {selectedToy.name}
+                  Styling: {selectedToy.name}
                 </div>
                 <p className="text-sm text-[#5F5B74]">
-                  Switch squishy below or buy a fun new accessory with your Squishy Stars!
+                  Switch crew member below or unlock a new stage accessory with your Honmoon Stars!
                 </p>
               </div>
             </div>
@@ -449,11 +449,11 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
             </div>
           </section>
 
-          {/* Wearable Accessories Grid */}
+          {/* Wearable Stage Accessories Grid */}
           <section className="space-y-4">
             <h3 className="text-2xl font-bold text-[#2D2A3E] flex items-center gap-2">
               <ShoppingBag className="w-6 h-6 text-[#8A6300]" aria-hidden="true" />
-              <span>Wearable Accessories</span>
+              <span>Stage Wardrobe Accessories</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {SQUISHY_ACCESSORIES.map((acc) => {
@@ -519,11 +519,11 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
             </div>
           </section>
 
-          {/* Shelf Room Themes */}
+          {/* Stage Room Themes */}
           <section className="space-y-4">
             <h3 className="text-2xl font-bold text-[#2D2A3E] flex items-center gap-2">
               <Palette className="w-6 h-6 text-[#5F489E]" aria-hidden="true" />
-              <span>Shelf Room Themes</span>
+              <span>Stage &amp; Backstage Room Themes</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {SHELF_THEMES.map((theme) => {
@@ -558,10 +558,10 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
                       {active ? (
                         <>
                           <Check className="w-5 h-5" aria-hidden="true" />
-                          <span>Active Shelf Theme</span>
+                          <span>Active Stage Theme</span>
                         </>
                       ) : owned ? (
-                        <span>Use This Theme</span>
+                        <span>Use This Stage</span>
                       ) : (
                         <>
                           <Star className="w-5 h-5 fill-[#F5B82E] text-[#C98A0C]" aria-hidden="true" />
@@ -587,7 +587,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
               <div>
                 <h3 className="text-2xl font-bold text-[#2D2A3E]">My Word Trophy Vault</h3>
                 <p className="text-base text-[#5F5B74]">
-                  Every word you have built, sliced, or unlocked by heart — tap any word to hear it!
+                  Every word you have built, sliced on beat, or unlocked by heart — tap any word to hear it!
                 </p>
               </div>
             </div>
@@ -596,7 +596,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
             masteredHeartWords.length === 0 &&
             masteredSyllableWords.length === 0 ? (
               <p className="text-base text-[#5F5B74] bg-[#FDF8F0] rounded-2xl p-4">
-                Play Pattern Lab or Word Arcade to start filling your Word Trophy Vault!
+                Play Pattern Rehearsal Lab or Word Arcade to start filling your Word Trophy Vault!
               </p>
             ) : (
               <div className="space-y-4">
@@ -649,7 +649,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
                 {masteredSyllableWords.length > 0 && (
                   <div className="space-y-2">
                     <div className="text-sm font-bold uppercase tracking-wider text-[#1D4E75]">
-                      Sliced Multi-Syllable Words ({masteredSyllableWords.length})
+                      Beat-Sliced Multi-Syllable Words ({masteredSyllableWords.length})
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {masteredSyllableWords.map((w) => (
@@ -679,7 +679,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
               <div>
                 <h3 className="text-2xl font-bold text-[#2D2A3E]">Brain Superpower Cards</h3>
                 <p className="text-lg text-[#5F5B74]">
-                  Every 2 squishies reveals a true superpower about your amazing brain!
+                  Every 2 unlocked crew members reveals a true superpower about your amazing brain!
                 </p>
               </div>
             </div>
@@ -705,7 +705,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
                           <Lock className="w-6 h-6 text-[#7A748E] shrink-0" aria-hidden="true" />
                         )}
                         <h4 className="text-xl font-bold text-[#2D2A3E]">
-                          {isRevealed ? card.title : `Mystery Superpower (${card.unlockAtSquishies} Squishies)`}
+                          {isRevealed ? card.title : `Mystery Superpower (${card.unlockAtSquishies} Crew)`}
                         </h4>
                       </div>
 
@@ -729,7 +729,7 @@ export const SquishyShelf: React.FC<SquishyShelfProps> = ({
                       </>
                     ) : (
                       <p className="text-lg leading-relaxed">
-                        Collect {card.unlockAtSquishies} squishies ({unlockedIds.length}/
+                        Unlock {card.unlockAtSquishies} crew members ({unlockedIds.length}/
                         {card.unlockAtSquishies} so far) to reveal this Brain Superpower card!
                       </p>
                     )}

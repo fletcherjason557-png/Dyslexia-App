@@ -22,7 +22,7 @@ interface CalmCornerProps {
   onOpenShelf: () => void;
 }
 
-const CALM_WORDS = ['Squish!', 'Pop!', 'Soft...', 'Boing!', 'Cosy'];
+const CALM_WORDS = ['Chill...', 'Sparkle!', 'Encore!', 'Cosy', 'Shine!'];
 
 export const CalmCorner: React.FC<CalmCornerProps> = ({
   unlockedIds,
@@ -98,10 +98,10 @@ export const CalmCorner: React.FC<CalmCornerProps> = ({
           <div className="space-y-2 max-w-2xl">
             <h2 className="text-2xl sm:text-3xl font-bold text-[#2D2A3E] flex items-center gap-3">
               <Sparkles className="w-7 h-7 text-[#5F489E]" aria-hidden="true" />
-              <span>Calm Corner Free-Play</span>
+              <span>Backstage Chill Lounge</span>
             </h2>
             <p className="text-lg text-[#5F5B74] leading-relaxed">
-              No rules and no timers here. Turn on cosy sounds and tap any unlocked squishy to hear its unique squish and pop!
+              No rules and no timers here. Turn on cosy sounds and tap Zoey or any unlocked crew member to hear their unique musical chime!
             </p>
           </div>
 
@@ -114,7 +114,7 @@ export const CalmCorner: React.FC<CalmCornerProps> = ({
             }}
             className="squishy-press min-h-[56px] px-5 rounded-2xl bg-[#FFE4D6] hover:bg-[#FFD8C4] border-2 border-[#F5B08D] text-[#7A351D] font-bold text-base shadow-[0_4px_0_#F5B08D] cursor-pointer"
           >
-            Back to Squishy Shelf
+            Back to Idol Crew
           </button>
         </div>
 
@@ -130,7 +130,7 @@ export const CalmCorner: React.FC<CalmCornerProps> = ({
             }`}
           >
             <Music className="w-6 h-6" aria-hidden="true" />
-            <span>Ambient Music: {musicOn && !muted ? 'On' : 'Off'}</span>
+            <span>Lo-Fi Synth Chords: {musicOn && !muted ? 'On' : 'Off'}</span>
           </button>
 
           <button
@@ -148,20 +148,20 @@ export const CalmCorner: React.FC<CalmCornerProps> = ({
           </button>
 
           <ReadAloudButton
-            textToSpeak="Welcome to your Calm Corner. Turn on ambient music or rain sounds, and tap your squishies to squish, pop, and relax."
+            textToSpeak="Welcome to the Backstage Chill Lounge. Turn on lo-fi synth chords or rain sounds, and tap your idol crew to relax between rehearsals."
             label="Read Aloud"
             variant="soft"
           />
         </div>
       </section>
 
-      {/* Free-Play Unlocked Squishies Grid */}
+      {/* Free-Play Unlocked Crew Grid */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-lg text-[#5F5B74]">
           <span>
-            Unlocked Squishies: {unlockedSquishies.length} of {SQUISHY_COLLECTION.length}
+            Unlocked Crew: {unlockedSquishies.length} of {SQUISHY_COLLECTION.length}
           </span>
-          <span className="tabular-nums">Gentle squishes today: {tapCount}</span>
+          <span className="tabular-nums">Gentle chimes today: {tapCount}</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
@@ -175,7 +175,7 @@ export const CalmCorner: React.FC<CalmCornerProps> = ({
                 key={toy.id}
                 type="button"
                 onClick={() => handleSquishPlay(toy)}
-                aria-label={`Squish ${toy.name} to hear its unique squish and pop sound`}
+                aria-label={`Tap ${toy.name} to hear a musical chime and change stage colours`}
                 className="squishy-press relative flex flex-col items-center justify-between gap-3 p-6 min-h-[220px] rounded-[2rem] bg-[#FFFDF9] hover:bg-[#FAF5EB] border-3 border-[#E2D9CB] shadow-[0_8px_0_#E2D9CB] text-left cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E]"
               >
                 {isSquishing && label && (
@@ -199,7 +199,7 @@ export const CalmCorner: React.FC<CalmCornerProps> = ({
 
                 <div className="w-full space-y-1">
                   <div className="text-lg font-bold text-[#2D2A3E]">{toy.name}</div>
-                  <div className="text-base text-[#5F5B74]">Tap for squish &amp; pop</div>
+                  <div className="text-base text-[#5F5B74]">Tap for chime &amp; colour shift</div>
                 </div>
               </button>
             );

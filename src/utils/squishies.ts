@@ -60,135 +60,135 @@ export interface FriendshipStage {
 
 export const SQUISHY_COLLECTION: SquishyToy[] = [
   {
-    id: 'nice-cube',
-    name: 'Nice Cube',
-    tagline: 'Cool, bouncy translucent jelly block',
-    storyTrait: 'a chilled-out translucent jelly cube who loves bouncing off soft pillows',
+    id: 'zoey',
+    name: 'Zoey',
+    tagline: 'Bubbly HUNTR/X rapper, lyricist & doodle queen',
+    storyTrait: 'the cheerful HUNTR/X rapper with double space buns who carries sparkly lyric notebooks everywhere',
     palettes: [
-      { body: '#A5E3FF', shade: '#6BC6F5', highlight: '#E5F7FF', accent: '#246A9E' },
-      { body: '#B8F0D8', shade: '#74D6AD', highlight: '#E9FFF5', accent: '#207251' },
-      { body: '#DFD3FA', shade: '#B69DF2', highlight: '#F4F0FF', accent: '#5F489E' },
+      { body: '#A8F0DC', shade: '#5ECBA9', highlight: '#E8FFF8', accent: '#1B5946' },
+      { body: '#E0D4FC', shade: '#B197F5', highlight: '#F6F2FF', accent: '#4A3385' },
+      { body: '#FFD4E6', shade: '#F593BA', highlight: '#FFF0F6', accent: '#8F2953' },
     ],
   },
   {
-    id: 'dream-drop',
-    name: 'Dream Drop',
-    tagline: 'Starry pear-shaped cloud squish',
-    storyTrait: 'a sleepy starry teardrop squishy who floats around daydreaming',
+    id: 'derpy-tiger',
+    name: 'Derpy Tiger',
+    tagline: 'Fluffy blue spirit tiger with a goofy grin',
+    storyTrait: 'a lovable fluffy blue spirit tiger who loves knocking over flowerpots and napping backstage',
     palettes: [
-      { body: '#DFD3FA', shade: '#B89FF2', highlight: '#F6F2FF', accent: '#5F489E' },
-      { body: '#C7E8FF', shade: '#89CCF7', highlight: '#EFF9FF', accent: '#246A9E' },
-      { body: '#FFD8E6', shade: '#F7A6C4', highlight: '#FFF2F7', accent: '#9E3861' },
+      { body: '#9ED8FF', shade: '#5BB0F0', highlight: '#EBF7FF', accent: '#1A4E7A' },
+      { body: '#B8F0E0', shade: '#6CD4B8', highlight: '#EEFFF9', accent: '#1B5E4B' },
+      { body: '#D9D0FF', shade: '#A794F5', highlight: '#F4F0FF', accent: '#4A388A' },
     ],
   },
   {
-    id: 'jelly-dohnut',
-    name: 'Jelly Dohnut',
-    tagline: 'Frosted sprinkle ring fidget',
-    storyTrait: 'a cheerful glazed doughnut squishy covered in pastel sprinkles',
+    id: 'rumi',
+    name: 'Rumi',
+    tagline: 'Fearless HUNTR/X lead vocalist & golden shield',
+    storyTrait: 'the brave HUNTR/X leader with a long violet braid whose voice lights up the Golden Honmoon',
     palettes: [
-      { body: '#FFD8C4', shade: '#F7B08D', highlight: '#FFF3EC', accent: '#A64D2E' },
-      { body: '#FFD8E6', shade: '#F59FBF', highlight: '#FFF0F5', accent: '#9E3861' },
-      { body: '#B8F0D8', shade: '#7BD8B1', highlight: '#E8FFF5', accent: '#207251' },
+      { body: '#DFD0FF', shade: '#AE90F2', highlight: '#F7F2FF', accent: '#482F85' },
+      { body: '#FFE5B8', shade: '#F2BE63', highlight: '#FFF9EB', accent: '#7D5100' },
+      { body: '#C7E8FF', shade: '#80C4F5', highlight: '#F0F9FF', accent: '#1D527D' },
     ],
   },
   {
-    id: 'nice-cream-cone',
-    name: 'Nice Cream Cone',
-    tagline: 'Swirly double-scoop sensory treat',
-    storyTrait: 'a giggly pastel ice-cream cone squishy that never melts',
+    id: 'mira',
+    name: 'Mira',
+    tagline: 'Cool main dancer & fearless demon hunter',
+    storyTrait: 'the stylish HUNTR/X main dancer with rose-magenta hair and unstoppable stage moves',
     palettes: [
-      { body: '#FFE2D1', shade: '#F5B58E', highlight: '#FFF6F0', accent: '#9C4B28' },
-      { body: '#C8F5E3', shade: '#81DBB8', highlight: '#EEFFF8', accent: '#1F7050' },
-      { body: '#E5DAFC', shade: '#BEA8F5', highlight: '#F7F3FF', accent: '#5F489E' },
+      { body: '#FFC9DE', shade: '#F088B2', highlight: '#FFF0F6', accent: '#87224C' },
+      { body: '#FFD9C4', shade: '#F2A379', highlight: '#FFF4ED', accent: '#8A3F1A' },
+      { body: '#E0D4FC', shade: '#B096F0', highlight: '#F5F0FF', accent: '#4A3385' },
     ],
   },
   {
-    id: 'groovy-glob',
-    name: 'Groovy Glob',
-    tagline: 'Warm-hand magic colour shifter',
-    storyTrait: 'a magical mood-shifting glob who changes colours whenever someone giggles',
+    id: 'sussie-magpie',
+    name: 'Sussie Magpie',
+    tagline: 'Cheeky spirit magpie in a tiny hat',
+    storyTrait: 'a cheeky spirit magpie wearing a tiny traditional hat who spots hidden clues from the sky',
     palettes: [
-      { body: '#FFC9DE', shade: '#F593BA', highlight: '#FFEBF3', accent: '#9E3861' },
-      { body: '#B5EEFF', shade: '#74D3F5', highlight: '#EBFAFF', accent: '#1E698E' },
-      { body: '#FFF0B3', shade: '#F5D469', highlight: '#FFFBE6', accent: '#8A6300' },
+      { body: '#B8D4F5', shade: '#6E99CC', highlight: '#EDF5FF', accent: '#233F63' },
+      { body: '#D9D4FA', shade: '#9E92E3', highlight: '#F5F2FF', accent: '#3D317A' },
+      { body: '#C6EFE6', shade: '#7BCBB9', highlight: '#EEFFF9', accent: '#1C5B4E' },
     ],
   },
   {
-    id: 'sparkle-heart',
-    name: 'Sparkle Heart',
-    tagline: 'Glittery cosy pocket heart',
-    storyTrait: 'a kind-hearted sparkly cushion squishy who cheers for every good try',
+    id: 'bobby',
+    name: 'Bobby',
+    tagline: 'Biggest cheerleader & superstar manager',
+    storyTrait: 'the warmest, most enthusiastic HUNTR/X manager who always brings backstage snacks and pep talks',
     palettes: [
-      { body: '#FFD4E2', shade: '#F59BB9', highlight: '#FFF0F5', accent: '#9E3861' },
-      { body: '#DFD3FA', shade: '#B69DF2', highlight: '#F5F0FF', accent: '#5F489E' },
-      { body: '#FFE5B8', shade: '#F5C473', highlight: '#FFF8EB', accent: '#8A5D00' },
+      { body: '#FFE4C4', shade: '#F2BA7E', highlight: '#FFF7ED', accent: '#824B14' },
+      { body: '#C7E8FF', shade: '#80C4F5', highlight: '#EFF9FF', accent: '#1D527D' },
+      { body: '#D9F7EA', shade: '#86D9B4', highlight: '#F0FFF7', accent: '#1E6145' },
     ],
   },
   {
-    id: 'swirl-cube',
-    name: 'Swirl Cube',
-    tagline: 'Marbled cotton-candy jelly cube',
-    storyTrait: 'a dizzy marbled swirl cube who loves doing gentle somersaults',
+    id: 'jinu',
+    name: 'Chibi Jinu',
+    tagline: 'Starry-voiced rival pop idol',
+    storyTrait: 'a mysterious chibi pop singer who secretly cheers for Derpy Tiger and clever rhymes',
     palettes: [
-      { body: '#D5E9FF', shade: '#9BC8F7', highlight: '#F0F7FF', accent: '#246A9E' },
-      { body: '#EAD6FF', shade: '#C49DF5', highlight: '#F9F2FF', accent: '#5F489E' },
-      { body: '#FFE0CC', shade: '#F7B48A', highlight: '#FFF5EE', accent: '#A64D2E' },
+      { body: '#C9D8FF', shade: '#89A4F2', highlight: '#F0F4FF', accent: '#283F85' },
+      { body: '#E2D4FC', shade: '#B296F0', highlight: '#F6F0FF', accent: '#4A3385' },
+      { body: '#B8EFE8', shade: '#70CFC4', highlight: '#EBFFFC', accent: '#1A5E56' },
     ],
   },
   {
-    id: 'mello-mallo',
-    name: 'Mello Mallo',
-    tagline: 'Fluffy marshmallow pillow puff',
-    storyTrait: 'a super-soft marshmallow puff who makes cosy pillow forts',
+    id: 'honmoon-spark',
+    name: 'Honmoon Spirit',
+    tagline: 'Shimmering golden shield guardian',
+    storyTrait: 'a glowing golden Honmoon spirit who hums gentle harmonies whenever a word is mastered',
     palettes: [
-      { body: '#FFF1DB', shade: '#F5D5A6', highlight: '#FFFAF2', accent: '#8A5D1B' },
-      { body: '#FFD9E8', shade: '#F2A2C1', highlight: '#FFF2F7', accent: '#9E3861' },
-      { body: '#D4EEFF', shade: '#92CCF5', highlight: '#F0F9FF', accent: '#246A9E' },
+      { body: '#FFF0B3', shade: '#F0C954', highlight: '#FFFBE8', accent: '#7D5700' },
+      { body: '#C7E8FF', shade: '#80C4F5', highlight: '#F0F9FF', accent: '#1D527D' },
+      { body: '#EAE1FD', shade: '#B59DF0', highlight: '#F7F2FF', accent: '#482F85' },
     ],
   },
   {
-    id: 'cool-cat',
-    name: 'Cool Cat',
-    tagline: 'Purring pastel kitty squish',
-    storyTrait: 'a purring pastel kitty squishy wearing tiny cosy sunnies',
+    id: 'baby-saja',
+    name: 'Chibi Baby',
+    tagline: 'Mint-haired fast-beat chibi rapper',
+    storyTrait: 'a speedy mint-haired chibi rapper who loves clapping out tricky syllables on beat',
     palettes: [
-      { body: '#FFE4C9', shade: '#F5BD87', highlight: '#FFF6ED', accent: '#96511A' },
-      { body: '#DFD3FA', shade: '#B49BF0', highlight: '#F5F0FF', accent: '#5F489E' },
-      { body: '#C7E8FF', shade: '#88C8F5', highlight: '#EFF9FF', accent: '#246A9E' },
+      { body: '#C2F5E4', shade: '#74D9B7', highlight: '#EEFFF9', accent: '#1A614A' },
+      { body: '#D4EEFF', shade: '#8AC5F5', highlight: '#F0F9FF', accent: '#1D527D' },
+      { body: '#FFD9E8', shade: '#F29BBF', highlight: '#FFF2F7', accent: '#8F2953' },
     ],
   },
   {
-    id: 'rainbow-glob',
-    name: 'Rainbow Glob',
-    tagline: 'Prism-layered sensory star',
-    storyTrait: 'a cheerful rainbow prism glob who brings sunny colours everywhere',
+    id: 'mystery-saja',
+    name: 'Chibi Mystery',
+    tagline: 'Shaggy-bangs secret harmony singer',
+    storyTrait: 'a playful lavender-haired singer peeking out from fluffy bangs with a quiet giggle',
     palettes: [
-      { body: '#FFE0EC', shade: '#F59EC0', highlight: '#FFF5F9', accent: '#9E3861' },
-      { body: '#D9F5E8', shade: '#86D9B4', highlight: '#F2FFF9', accent: '#207251' },
-      { body: '#D9EDFF', shade: '#8EC5F7', highlight: '#F2F9FF', accent: '#246A9E' },
+      { body: '#E8D9FF', shade: '#B89BF0', highlight: '#F8F2FF', accent: '#4A3385' },
+      { body: '#D5E9FF', shade: '#91C1F5', highlight: '#F2F8FF', accent: '#1D527D' },
+      { body: '#FFE2D1', shade: '#F2B28D', highlight: '#FFF6F0', accent: '#8A421D' },
     ],
   },
   {
-    id: 'snowball-crunch',
-    name: 'Snowball Crunch',
-    tagline: 'Frosty crinkle-bead cloud ball',
-    storyTrait: 'a frosty crinkle-crunch snowball who loves winter picnics indoors',
+    id: 'star-lightstick',
+    name: 'HUNTR/X Lightstick',
+    tagline: 'Glowing starlight concert baton',
+    storyTrait: 'a bouncy smiling concert lightstick that flashes pastel colours during every encore',
     palettes: [
-      { body: '#DCEFFF', shade: '#9ACEFA', highlight: '#F5FAFF', accent: '#246A9E' },
-      { body: '#D6F5EB', shade: '#8FDCC4', highlight: '#F2FFFA', accent: '#207251' },
-      { body: '#EDE0FF', shade: '#C4A8F7', highlight: '#F9F5FF', accent: '#5F489E' },
+      { body: '#FFE8F4', shade: '#F29EC8', highlight: '#FFF7FB', accent: '#8F2953' },
+      { body: '#FFF0B3', shade: '#F0C954', highlight: '#FFFCEB', accent: '#7D5700' },
+      { body: '#C7E8FF', shade: '#80C4F5', highlight: '#F0F9FF', accent: '#1D527D' },
     ],
   },
   {
-    id: 'groovy-shroom',
-    name: 'Groovy Shroom',
-    tagline: 'Spotty woodland bounce cap',
-    storyTrait: 'a bouncy spotted mushroom squishy who dances in the soft moss',
+    id: 'ramyeon-cup',
+    name: 'Backstage Ramyeon',
+    tagline: 'Cosy tour-bus noodle mascot',
+    storyTrait: 'a cheerful steaming noodle cup who fuels HUNTR/X right before every big concert',
     palettes: [
-      { body: '#FFD2C2', shade: '#F29D80', highlight: '#FFF2ED', accent: '#9C4227' },
-      { body: '#C6F2DF', shade: '#80D9B3', highlight: '#ECFFF7', accent: '#207251' },
-      { body: '#E3D4FC', shade: '#B69DF2', highlight: '#F6F0FF', accent: '#5F489E' },
+      { body: '#FFE0CC', shade: '#F2A879', highlight: '#FFF6F0', accent: '#8C3F19' },
+      { body: '#FFD8E6', shade: '#F299B8', highlight: '#FFF2F7', accent: '#8F2953' },
+      { body: '#FFF0C2', shade: '#F0C965', highlight: '#FFFBEB', accent: '#7D5700' },
     ],
   },
 ];
@@ -196,131 +196,131 @@ export const SQUISHY_COLLECTION: SquishyToy[] = [
 export const SQUISHY_ACCESSORIES: SquishyAccessory[] = [
   {
     id: 'star-crown',
-    name: 'Star Crown',
+    name: 'Golden Stage Tiara',
     cost: 15,
     emoji: '👑',
-    description: 'A shiny golden crown for a spelling superstar.',
+    description: 'A sparkling golden concert tiara for a reading superstar.',
   },
   {
     id: 'cool-sunnies',
-    name: 'Cool Sunnies',
+    name: 'Idol Star Shades',
     cost: 20,
     emoji: '🕶️',
-    description: 'Pastel star shades for chilled-out reading.',
+    description: 'Cool backstage sunglasses for chilled-out rehearsals.',
   },
   {
     id: 'cosy-headphones',
-    name: 'Ear-Read Headphones',
+    name: 'Idol Mic Headset',
     cost: 20,
     emoji: '🎧',
-    description: 'Fluffy lavender headphones for Story Lounge.',
+    description: 'Cosy lavender studio headphones for Story Lounge.',
   },
   {
     id: 'pastel-bow',
-    name: 'Pastel Ribbon Bow',
+    name: 'Neon Concert Bow',
     cost: 15,
     emoji: '🎀',
-    description: 'A bouncy berry-pink bow perched right on top.',
+    description: 'A bouncy pastel-pink stage ribbon bow.',
   },
   {
     id: 'wizard-hat',
-    name: 'Word Wizard Hat',
+    name: 'Starlight Stage Hat',
     cost: 30,
-    emoji: '🧙',
-    description: 'A starry violet hat for decoding magic words.',
+    emoji: '🎩',
+    description: 'A starry violet idol hat for decoding magic words.',
   },
   {
     id: 'fairy-wings',
-    name: 'Shimmer Wings',
+    name: 'Honmoon Shimmer Wings',
     cost: 35,
-    emoji: '🧚',
-    description: 'Translucent pastel wings that flutter on every squish.',
+    emoji: '🦋',
+    description: 'Glowing pastel Honmoon wings for the grand finale.',
   },
   {
     id: 'flower-clip',
-    name: 'Daisy Blossom',
+    name: 'Cherry Blossom Pin',
     cost: 15,
-    emoji: '🌼',
-    description: 'A sunny garden flower tucked beside the ear.',
+    emoji: '🌸',
+    description: 'A spring Seoul blossom tucked neatly in the hair.',
   },
   {
     id: 'detective-cap',
-    name: 'Pattern Detective Cap',
+    name: 'Zoey’s Lyricist Cap',
     cost: 25,
-    emoji: '🕵️',
-    description: 'For spotting sneaky silent letters and phonics teams.',
+    emoji: '🧢',
+    description: 'For spotting sneaky silent letters and rhyme patterns.',
   },
   {
     id: 'rainbow-halo',
-    name: 'Rainbow Halo',
+    name: 'Golden Honmoon Halo',
     cost: 40,
     emoji: '🌈',
-    description: 'A glowing pastel rainbow arch floating overhead.',
+    description: 'A radiant pastel rainbow shield arch overhead.',
   },
   {
     id: 'sparkle-scarf',
-    name: 'Cosy Stripe Scarf',
+    name: 'Tour Bus Scarf',
     cost: 25,
     emoji: '🧣',
-    description: 'A warm pastel scarf for chilly Calm Corner rain.',
+    description: 'A warm striped scarf for rainy backstage chill time.',
   },
 ];
 
 export const SHELF_THEMES: ShelfTheme[] = [
   {
     id: 'cosy-wood',
-    name: 'Cosy Bedroom Shelf',
+    name: 'Idol Practice Studio',
     cost: 0,
-    emoji: '🪴',
-    description: 'Warm cream shelves with soft sunlight.',
+    emoji: '🎤',
+    description: 'Warm sunlit studio floors ready for vocal warm-ups.',
     bgClass: 'bg-[#FFFDF9]/90',
     borderClass: 'border-[#E5DDD0]',
-    badgeText: 'Warm & Cosy',
+    badgeText: 'Warm Studio',
   },
   {
     id: 'cloud-palace',
-    name: 'Cloud Palace',
+    name: 'Seoul Neon Rooftop',
     cost: 30,
-    emoji: '☁️',
-    description: 'Dreamy sky-blue clouds and floating starlight.',
+    emoji: '🌆',
+    description: 'Soft twilight sky blue with dreamy city starlight.',
     bgClass: 'bg-gradient-to-br from-[#EDF6FF] via-[#F4F0FF] to-[#FFFDF9]',
     borderClass: 'border-[#96C7F2]',
-    badgeText: 'Fluffy Skies',
+    badgeText: 'City Lights',
   },
   {
     id: 'jelly-forest',
-    name: 'Jelly Moss Garden',
+    name: 'Backstage Green Room',
     cost: 35,
-    emoji: '🌿',
-    description: 'Soft mint moss, woodland glow, and bouncy toadstools.',
+    emoji: '🪴',
+    description: 'Mint fairy lights, cosy sofas, and ramyeon snacks.',
     bgClass: 'bg-gradient-to-br from-[#ECF9F2] via-[#F2FBF6] to-[#FFF8EE]',
     borderClass: 'border-[#8AD9B8]',
-    badgeText: 'Mint Meadow',
+    badgeText: 'Cosy Lounge',
   },
   {
     id: 'starry-galaxy',
-    name: 'Pastel Starlight',
+    name: 'Golden Honmoon Arena',
     cost: 45,
     emoji: '✨',
-    description: 'Twinkling lilac nebula with soft golden stars.',
-    bgClass: 'bg-gradient-to-br from-[#EAE1FD] via-[#FCE8F3] to-[#EDF6FF]',
+    description: 'Twinkling lilac and rose concert glow under the Honmoon.',
+    bgClass: 'bg-gradient-to-br from-[#EAE1FD] via-[#FCE8F3] to-[#FFF6DF]',
     borderClass: 'border-[#B59DF0]',
-    badgeText: 'Starlight Magic',
+    badgeText: 'Encore Stage',
   },
 ];
 
 export const DAILY_QUEST_TEMPLATES: DailyQuestTemplate[] = [
   {
     id: 'quest-words',
-    title: 'Build 5 Pattern Lab words',
-    emoji: '🧩',
+    title: 'Master 5 Pattern Lab words',
+    emoji: '🎤',
     target: 5,
     rewardStars: 20,
     metric: 'wordsBuilt',
   },
   {
     id: 'quest-arcade',
-    title: 'Play 3 Word Arcade puzzles',
+    title: 'Clear 3 Word Arcade puzzles',
     emoji: '✂️',
     target: 3,
     rewardStars: 20,
@@ -328,7 +328,7 @@ export const DAILY_QUEST_TEMPLATES: DailyQuestTemplate[] = [
   },
   {
     id: 'quest-story',
-    title: 'Enjoy 1 Story or Magic Scribe tale',
+    title: 'Enjoy 1 Story or Lyric Studio tale',
     emoji: '📖',
     target: 1,
     rewardStars: 20,
@@ -340,66 +340,66 @@ export const BRAIN_SUPERPOWER_CARDS: BrainSuperpowerCard[] = [
   {
     id: 'big-picture-thinker',
     unlockAtSquishies: 2,
-    title: 'Big-Picture Thinker',
+    title: 'Big-Picture Producer',
     badgeColor: '#D9F7EA',
     description:
-      'Your brain zooms out like a hot-air balloon to spot how whole ideas fit together!',
+      'Just like a headliner planning the whole concert, your brain zooms out to see how big ideas fit together!',
     realStrengthNote:
       'Dyslexic brains are brilliant at seeing the big story and understanding complex ideas when listening or talking.',
   },
   {
     id: 'creative-storyteller',
     unlockAtSquishies: 4,
-    title: 'Creative Storyteller',
+    title: 'Zoey-Level Lyricist',
     badgeColor: '#EAE1FD',
     description:
-      'You have vivid imagination movies playing in your head full of funny characters and twists.',
+      'You have vivid imagination movies and rhymes playing in your head full of funny twists.',
     realStrengthNote:
-      'Using Magic Scribe voice tools lets your amazing spoken vocabulary shine without getting stuck on handwriting.',
+      'Using Zoey’s Lyric & Story voice tool lets your amazing spoken vocabulary shine without handwriting strain.',
   },
   {
     id: 'problem-solver',
     unlockAtSquishies: 6,
-    title: 'Problem Solver',
+    title: 'Stage Problem Solver',
     badgeColor: '#C7E8FF',
     description:
-      'When one path feels tricky, your brain invents clever new ways around it!',
+      'When a word tries to trip you up, your brain invents clever new strategies around it!',
     realStrengthNote:
-      'Just like wearing glasses helps eyes focus, using Read Aloud and Reading Rulers is smart strategy, not cheating.',
+      'Just like stage lights help performers shine, Read Aloud and Reading Rulers are smart tools, never cheating.',
   },
   {
     id: 'pattern-detective',
     unlockAtSquishies: 8,
-    title: 'Pattern Detective',
+    title: 'Honmoon Pattern Detective',
     badgeColor: '#FFE4D6',
     description:
       'By looking, tracing, and listening together, you train your brain to spot sneaky spelling teams.',
     realStrengthNote:
-      'Practising one pattern at a time in short 10-minute bursts builds super-strong word pathways.',
+      'Practising one pattern at a time in short 10-minute rehearsals builds super-strong reading pathways.',
   },
   {
     id: '3d-visualiser',
     unlockAtSquishies: 10,
-    title: '3D Mind Explorer',
+    title: '3D Choreography Mind',
     badgeColor: '#FFF0B3',
     description:
-      'You can picture spaces, shapes, and inventions in full 3D inside your mind.',
+      'You can picture stages, spaces, shapes, and inventions in full 3D inside your mind.',
     realStrengthNote:
-      'Many architects, artists, and scientists share this amazing spatial superpower!',
+      'Many choreographers, architects, artists, and scientists share this amazing spatial superpower!',
   },
   {
     id: 'curiosity-champion',
     unlockAtSquishies: 12,
-    title: 'Curiosity & Kindness Star',
+    title: 'Golden Heart Star',
     badgeColor: '#FFD8E6',
     description:
-      'You notice feelings, ask brilliant questions, and keep going with courage.',
+      'You notice feelings, cheer on friends, and keep shining with courage.',
     realStrengthNote:
       'Reading with your ears counts 100% as real reading—never stop exploring stories you love!',
   },
 ];
 
-export const STARTER_SQUISHY_IDS = ['nice-cube', 'dream-drop'];
+export const STARTER_SQUISHY_IDS = ['zoey', 'derpy-tiger'];
 
 export function getSquishyById(id: string): SquishyToy {
   return SQUISHY_COLLECTION.find((s) => s.id === id) ?? SQUISHY_COLLECTION[0];
@@ -407,15 +407,15 @@ export function getSquishyById(id: string): SquishyToy {
 
 export function getFriendshipStage(points: number): FriendshipStage {
   if (points >= 30) {
-    return { label: 'Super Squish', hearts: 4, nextAt: null };
+    return { label: 'Golden Legend', hearts: 4, nextAt: null };
   }
   if (points >= 15) {
-    return { label: 'Squish Bestie', hearts: 3, nextAt: 30 };
+    return { label: 'Tour Bestie', hearts: 3, nextAt: 30 };
   }
   if (points >= 5) {
-    return { label: 'Cosy Pal', hearts: 2, nextAt: 15 };
+    return { label: 'Backstage Pal', hearts: 2, nextAt: 15 };
   }
-  return { label: 'New Friend', hearts: 1, nextAt: 5 };
+  return { label: 'Rookie Fan', hearts: 1, nextAt: 5 };
 }
 
 export function getUnlockedSuperpowerCards(unlockedSquishyCount: number): BrainSuperpowerCard[] {
@@ -446,7 +446,7 @@ export function pickNextMysterySquishy(
     };
   }
 
-  // After all 12 are unlocked, upgrade classic -> shimmer -> galaxy so Mystery Boxes stay exciting!
+  // After all 12 are unlocked, upgrade Debut -> Encore Shimmer -> Golden Honmoon!
   const upgradeable = SQUISHY_COLLECTION.filter(
     (s) => (existingFinishes[s.id] ?? 'classic') !== 'galaxy'
   );

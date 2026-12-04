@@ -12,7 +12,7 @@ export const SquishyChecklist: React.FC<SquishyChecklistProps> = ({
   total,
   completedCount,
   currentIndex,
-  label = 'Squishy Bubbles',
+  label = 'Star Bubbles',
 }) => {
   return (
     <div

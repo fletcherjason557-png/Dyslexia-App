@@ -1,6 +1,7 @@
 {
-  "name": "Squish & Spell",
-  "description": "A dyslexia-friendly sensory phonics and spelling game themed around NeeDoh squishies.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Honmoon Spell — K-Pop Demon Hunters Reading & Spelling",
+  "description": "A dyslexia-friendly multisensory phonics, reading, and spelling adventure starring Zoey and the K-Pop Demon Hunters crew.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
 }

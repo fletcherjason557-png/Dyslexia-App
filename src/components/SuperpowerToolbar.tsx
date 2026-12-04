@@ -40,7 +40,7 @@ export const SuperpowerToolbar: React.FC<SuperpowerToolbarProps> = ({
   squishyStars,
   onOpenShop,
   onOpenParentZone,
-  title = 'Squish & Spell',
+  title = 'Honmoon Spell!',
 }) => {
   return (
     <header className="w-full space-y-3">
@@ -71,8 +71,8 @@ export const SuperpowerToolbar: React.FC<SuperpowerToolbarProps> = ({
               playSquishPop(muted);
               onOpenShop?.();
             }}
-            aria-label={`${squishyStars} Squishy Stars. Open Squishy Shelf and Boutique.`}
-            title="Squishy Stars — spend in Boutique!"
+            aria-label={`${squishyStars} Honmoon Stars. Open Idol Crew and Stage Boutique.`}
+            title="Honmoon Stars — spend in Stage Boutique!"
             className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-4 rounded-2xl bg-[#FFF4DC] hover:bg-[#FFEBB8] border-2 border-[#E5B85C] text-[#6B4E12] font-bold text-base sm:text-lg shadow-[0_4px_0_#E5B85C] cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E]"
           >
             <Star className="w-5 h-5 fill-[#F5B82E] text-[#C98A0C] shrink-0" aria-hidden="true" />

@@ -15,7 +15,7 @@ export const SessionCapModal: React.FC<SessionCapModalProps> = ({
   if (!visible) return null;
 
   const message =
-    'Amazing 10-minute session! You worked your brain hard—time to collect a mystery squishy and finish on a high!';
+    'Amazing 10-minute rehearsal! You powered up your brain—time to open a Mystery Stage Box and finish on a high note!';
 
   return (
     <div
@@ -27,7 +27,7 @@ export const SessionCapModal: React.FC<SessionCapModalProps> = ({
       <div className="w-full max-w-lg bg-[#FDF8F0] border-4 border-[#8AD9B8] rounded-[2.25rem] p-7 sm:p-9 shadow-2xl space-y-6 text-left animate-squish-pop">
         <div className="flex items-center gap-3 text-[#1D543D]">
           <Sparkles className="w-8 h-8 shrink-0" aria-hidden="true" />
-          <h2 className="text-2xl sm:text-3xl font-bold">Little &amp; Often Win!</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold">Little &amp; Often Encore!</h2>
         </div>
 
         <p className="text-xl leading-relaxed text-[#2D2A3E]">{message}</p>
@@ -41,7 +41,7 @@ export const SessionCapModal: React.FC<SessionCapModalProps> = ({
             className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-7 py-3 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] cursor-pointer"
           >
             <Gift className="w-6 h-6" aria-hidden="true" />
-            <span>Collect Mystery Squishy</span>
+            <span>Open Mystery Stage Box</span>
           </button>
         </div>
       </div>

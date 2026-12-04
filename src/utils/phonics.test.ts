@@ -186,26 +186,27 @@ test('Word Arcade datasets (Syllable Slicer, Word Chains, Heart Words) are well-
   }
 });
 
-test('squishy collection, accessories, themes, friendship stages, and rarity upgrades work cleanly', () => {
+test('idol crew collection, accessories, stage themes, friendship stages, and rarity upgrades work cleanly', () => {
   assert.equal(SQUISHY_COLLECTION.length, 12);
   assert.equal(SQUISHY_ACCESSORIES.length, 10);
   assert.equal(SHELF_THEMES.length, 4);
   assert.equal(DAILY_QUEST_TEMPLATES.length, 3);
   assert.equal(BRAIN_SUPERPOWER_CARDS.length, 6);
+  assert.equal(STARTER_SQUISHY_IDS[0], 'zoey');
   assert.equal(getUnlockedSuperpowerCards(2).length, 1);
   assert.equal(getUnlockedSuperpowerCards(6).length, 3);
   assert.equal(getUnlockedSuperpowerCards(12).length, 6);
 
-  assert.equal(getFriendshipStage(0).label, 'New Friend');
-  assert.equal(getFriendshipStage(5).label, 'Cosy Pal');
-  assert.equal(getFriendshipStage(15).label, 'Squish Bestie');
-  assert.equal(getFriendshipStage(30).label, 'Super Squish');
+  assert.equal(getFriendshipStage(0).label, 'Rookie Fan');
+  assert.equal(getFriendshipStage(5).label, 'Backstage Pal');
+  assert.equal(getFriendshipStage(15).label, 'Tour Bestie');
+  assert.equal(getFriendshipStage(30).label, 'Golden Legend');
 
   const pick = pickNextMysterySquishy(STARTER_SQUISHY_IDS, () => 0);
   assert.equal(pick.isNewUnlock, true);
   assert.ok(!STARTER_SQUISHY_IDS.includes(pick.squishy.id));
 
-  // Once all 12 are unlocked, Mystery Boxes upgrade Classic -> Shimmer!
+  // Once all 12 are unlocked, Mystery Boxes upgrade Debut -> Encore Shimmer!
   const allIds = SQUISHY_COLLECTION.map((s) => s.id);
   const upgradePick = pickNextMysterySquishy(allIds, () => 0, {});
   assert.equal(upgradePick.isNewUnlock, false);
@@ -231,8 +232,8 @@ test('story lounge has 6 paired stories with spark questions and offline fallbac
   const sentences = splitStoryTextIntoSentences('Hello world! How are you? Great.');
   assert.deepEqual(sentences, ['Hello world!', 'How are you?', 'Great.']);
 
-  const fallback = buildOfflineFallbackStory('Nice Cube', 'a bouncy jelly cube', ['bright', 'night', 'light', 'sight']);
-  assert.ok(fallback.includes('Nice Cube'));
+  const fallback = buildOfflineFallbackStory('Zoey', 'the bubbly HUNTR/X rapper', ['bright', 'night', 'light', 'sight']);
+  assert.ok(fallback.includes('Zoey'));
   for (const w of ['bright', 'night', 'light', 'sight']) {
     assert.ok(fallback.includes(w), `fallback story should contain ${w}`);
   }
