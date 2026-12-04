@@ -53,7 +53,7 @@ export const SquishyBuddy: React.FC<SquishyBuddyProps> = ({
       <button
         type="button"
         onClick={handleTapBuddy}
-        aria-label={`Tap your squishy buddy ${buddy.name} to hear encouragement`}
+        aria-label={`Tap your idol buddy ${buddy.name} to hear encouragement`}
         className={`squishy-press shrink-0 flex flex-col items-center justify-center p-2.5 rounded-3xl bg-[#FFFDF9] border-2 border-[#E5DDD0] shadow-[0_4px_0_#E5DDD0] cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
           tapped || mood === 'cheer' ? 'animate-squish-pop' : ''
         }`}

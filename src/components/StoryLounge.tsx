@@ -190,13 +190,13 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
       setEarCompletedSentences(0);
       setSparkSolved(false);
       setBuddyMood('cheer');
-      setBuddyMessage('A brand new squishy story woven with your spelling words!');
+      setBuddyMessage('A brand new K-Pop Demon Hunters story woven with your spelling words!');
       playSparkleChime(muted);
     } catch (err) {
       setGenError(
         err instanceof Error
-          ? `${err.message} You can enjoy all 6 built-in stories above anytime!`
-          : 'Story helper needed a squish! Enjoy any of the 6 built-in stories above!'
+          ? `${err.message} You can enjoy all 6 built-in HUNTR/X stories above anytime!`
+          : 'Story helper needed a quick breather! Enjoy any of the 6 built-in stories above!'
       );
     } finally {
       setGenerating(false);
@@ -527,8 +527,8 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
         <div className="pt-4 border-t border-[#EFE7DA] flex flex-wrap items-center justify-between gap-4">
           <p className="text-base text-[#5F5B74]">
             {hasEngagedWithStory
-              ? 'Ready to celebrate your reading with a Mystery Squishy Box!'
-              : 'Press Play Story Aloud or check off a turn first to unlock your Mystery Box!'}
+              ? 'Ready to celebrate your reading with a Mystery Stage Box!'
+              : 'Press Play Story Aloud or check off a turn first to unlock your Mystery Stage Box!'}
           </p>
           <button
             type="button"

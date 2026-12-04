@@ -1,5 +1,5 @@
 import type { WordMasteryRecord } from './phonics';
-import { STARTER_SQUISHY_IDS, SquishyFinish } from './squishies';
+import { SQUISHY_COLLECTION, STARTER_SQUISHY_IDS, SquishyFinish } from './squishies';
 import { SAMPLE_SAVED_STORIES, SavedUserStory } from './stories';
 
 export type VoiceChoice = 'Kore' | 'Zephyr';
@@ -61,7 +61,7 @@ export interface AppProgress {
   parentGoal: ParentMilestoneGoal;
 }
 
-const STORAGE_KEY = 'squish_and_spell_progress_v2';
+const STORAGE_KEY = 'honmoon_spell_progress_v3';
 
 export function getTodayDateKey(): string {
   const d = new Date();
@@ -98,15 +98,15 @@ export function getDefaultProgress(): AppProgress {
     storiesCreated: 0,
     savedStories: SAMPLE_SAVED_STORIES,
     effortLog: [],
-    squishyStars: 20, // Welcome starter stars so she can explore the Boutique soon!
-    activeBuddyId: STARTER_SQUISHY_IDS[0],
+    squishyStars: 20, // Welcome starter Honmoon Stars for the Stage Boutique!
+    activeBuddyId: 'zoey',
     buddyFriendship: {
-      'nice-cube': 3,
-      'dream-drop': 1,
+      zoey: 3,
+      'derpy-tiger': 1,
     },
     squishyFinishes: {
-      'nice-cube': 'classic',
-      'dream-drop': 'classic',
+      zoey: 'classic',
+      'derpy-tiger': 'classic',
     },
     ownedAccessories: [],
     equippedAccessories: {},
@@ -149,8 +149,9 @@ export function loadProgress(): AppProgress {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<AppProgress>;
+    const validIds = new Set(SQUISHY_COLLECTION.map((s) => s.id));
     const rawUnlocked = Array.isArray(parsed.unlockedSquishies)
-      ? parsed.unlockedSquishies.filter((id): id is string => typeof id === 'string')
+      ? parsed.unlockedSquishies.filter((id): id is string => typeof id === 'string' && validIds.has(id))
       : [];
     const mergedUnlocked = Array.from(new Set([...STARTER_SQUISHY_IDS, ...rawUnlocked]));
 

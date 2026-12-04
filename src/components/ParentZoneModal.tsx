@@ -297,7 +297,7 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
                   <div className="text-2xl font-bold text-[#7A351D] tabular-nums">
                     {unlockedSquishyCount} / 12
                   </div>
-                  <div className="text-sm font-semibold text-[#8C4327]">Squishies Found</div>
+                  <div className="text-sm font-semibold text-[#8C4327]">Crew Unlocked</div>
                 </div>
               </div>
 

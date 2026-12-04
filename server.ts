@@ -59,8 +59,8 @@ app.post('/api/story-lounge', async (req, res) => {
     };
     const names = Array.isArray(squishies)
       ? squishies.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).slice(0, 3)
-      : ['Nice Cube', 'Dream Drop'];
-    const starring = names.length > 0 ? names : ['Nice Cube', 'Dream Drop'];
+      : ['Zoey', 'Derpy Tiger'];
+    const starring = names.length > 0 ? names : ['Zoey', 'Derpy Tiger'];
 
     const focusWords = Array.isArray(practiceWords)
       ? practiceWords
@@ -77,10 +77,10 @@ app.post('/api/story-lounge', async (req, res) => {
     const ai = getAiClient();
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
-      contents: `Write a hilarious, warm, age-appropriate adventure story for an 8-year-old girl starring her squishy fidget friends: ${starring.join(' and ')}.${wordsInstruction} Split it into 4 alternating turns for Paired Reading: Turn 1 (parent: 2 engaging sentences), Turn 2 (child: 1 short, high-confidence sentence under 9 words), Turn 3 (parent: 2 funny sentences), Turn 4 (child: 1 short, satisfying ending sentence under 10 words). Also include 1 fun multiple-choice comprehension question ("sparkQuestion") with 3 short options.`,
+      contents: `Write a hilarious, warm, age-appropriate K-Pop Demon Hunters concert adventure story for an 8-year-old girl starring ${starring.join(' and ')} protecting the Golden Honmoon with music and friendship.${wordsInstruction} Split it into 4 alternating turns for Paired Reading: Turn 1 (parent: 2 engaging sentences), Turn 2 (child: 1 short, high-confidence sentence under 9 words), Turn 3 (parent: 2 funny sentences), Turn 4 (child: 1 short, satisfying ending sentence under 10 words). Also include 1 fun multiple-choice comprehension question ("sparkQuestion") with 3 short options.`,
       config: {
         systemInstruction:
-          'You write joyful, Barrington Stoke style stories matching an 8-year-old girl’s intellect and humour, with vivid vocabulary for parent turns and short, clear, decodable sentences for child turns. Use British English spelling.',
+          'You write joyful, kid-friendly, Barrington Stoke style K-Pop Demon Hunters stories matching an 8-year-old girl’s intellect and humour, with vivid vocabulary for parent turns and short, clear, decodable sentences for child turns. Keep everything light, funny, and non-scary. Use British English spelling.',
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: 'application/json',
         responseSchema: {
@@ -173,7 +173,7 @@ app.post('/api/story-lounge', async (req, res) => {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error.';
     console.error('Story lounge generation error:', message);
-    res.status(500).json({ error: 'Our story helper needed a quick squish! Tap Try Again.' });
+    res.status(500).json({ error: 'Our story helper needed a quick backstage breather! Tap Try Again.' });
   }
 });
 
@@ -186,7 +186,7 @@ app.post('/api/story', async (req, res) => {
     };
 
     if (typeof squishyName !== 'string' || !squishyName.trim()) {
-      res.status(400).json({ error: 'A squishy name is required.' });
+      res.status(400).json({ error: 'A character name is required.' });
       return;
     }
 
@@ -201,15 +201,15 @@ app.post('/api/story', async (req, res) => {
     }
 
     const cleanWords = words.map((w) => w.trim().toLowerCase());
-    const traitNote = typeof squishyTrait === 'string' && squishyTrait.trim() ? squishyTrait.trim() : 'bouncy and friendly';
+    const traitNote = typeof squishyTrait === 'string' && squishyTrait.trim() ? squishyTrait.trim() : 'cheerful and musical';
 
     const ai = getAiClient();
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
-      contents: `Write a silly, cheerful 3-sentence story for an 8-year-old girl starring a squishy fidget toy named "${squishyName.trim()}" (${traitNote}). You MUST include every single one of these exact spelling words naturally in the story: ${cleanWords.join(', ')}.`,
+      contents: `Write a silly, cheerful 3-sentence K-Pop Demon Hunters story for an 8-year-old girl starring "${squishyName.trim()}" (${traitNote}). You MUST include every single one of these exact spelling words naturally in the story: ${cleanWords.join(', ')}.`,
       config: {
         systemInstruction:
-          'You are a warm, playful children’s storyteller writing for an 8-year-old with dyslexia. Write exactly 3 short, easy-to-read, joyful sentences. Use British English spelling where natural. Do not use markdown, bullet points, or bold formatting—return plain story text only.',
+          'You are a warm, playful children’s storyteller writing for an 8-year-old with dyslexia. Write exactly 3 short, easy-to-read, joyful, non-scary sentences. Use British English spelling where natural. Do not use markdown, bullet points, or bold formatting—return plain story text only.',
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       },
     });
@@ -227,7 +227,7 @@ app.post('/api/story', async (req, res) => {
     res.status(500).json({
       error: message.includes('GEMINI_API_KEY')
         ? 'Gemini API key is missing in Secrets.'
-        : 'Oops! Our story machine got a bit squishy. Tap Try Again!',
+        : 'Oops! Our story mic needed a quick tune-up. Tap Try Again!',
     });
   }
 });
@@ -337,7 +337,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Squish & Spell server listening on http://localhost:${PORT}`);
+    console.log(`Honmoon Spell server listening on http://localhost:${PORT}`);
   });
 }
 

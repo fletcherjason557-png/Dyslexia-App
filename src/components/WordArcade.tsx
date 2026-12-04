@@ -51,10 +51,10 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
   const [tab, setTab] = useState<ArcadeGameTab>(initialTab);
   const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
   const [buddyMessage, setBuddyMessage] = useState(
-    'Pick a word game! Every puzzle earns Squishy Stars and helps your brain decode like a pro.'
+    'Pick a word game! Every puzzle earns Honmoon Stars and helps your brain decode like a pro.'
   );
 
-  // --- 1. SYLLABLE SLICER STATE ---
+  // --- 1. BEAT SLICER (SYLLABLES) STATE ---
   const syllableRound = useMemo(() => {
     const unmastered = SYLLABLE_WORDS.filter((w) => !masteredSyllableWords.includes(w.word));
     const pool = unmastered.length >= ROUND_TARGET ? unmastered : SYLLABLE_WORDS;
@@ -84,14 +84,14 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
         setSylSolved(true);
         setBuddyMood('cheer');
         setBuddyMessage(
-          `Sliced cleanly! ${currentSyl.syllables.join(' - ')} makes "${currentSyl.word}"! +6 Stars!`
+          `On beat! ${currentSyl.syllables.join(' - ')} makes "${currentSyl.word}"! +6 Honmoon Stars!`
         );
         speakAloud(`${currentSyl.syllables.join(', ')}. ${currentSyl.word}!`, 0.78);
         onEarnArcadeReward({ stars: 6, game: 'syllables', word: currentSyl.word });
       } else {
         playSquishPop(muted);
         setBuddyMood('cheer');
-        setBuddyMessage('Nice slice! Can you find one more syllable break?');
+        setBuddyMessage('Nice slice! Can you find one more syllable beat?');
       }
     } else {
       playSoftBoing(muted);
@@ -114,8 +114,8 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
     if (sylIdx + 1 >= syllableRound.length) {
       onFinishArcadeRound(
         syllableRound.map((s) => s.word),
-        'You sliced all 4 multi-syllable words!',
-        `Completed Jelly Slicer (${syllableRound.map((s) => s.word).join(', ')})`
+        'You sliced all 4 multi-syllable words on beat!',
+        `Completed Beat Slicer (${syllableRound.map((s) => s.word).join(', ')})`
       );
       return;
     }
@@ -124,7 +124,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
     setSylHintSplit(null);
     setSylSolved(false);
     setBuddyMood('idle');
-    setBuddyMessage('Tap Hear Word, clap the beats, and slice the jelly bar!');
+    setBuddyMessage('Tap Hear Word, clap the rhythm beats, and slice the word bar!');
   };
 
   // --- 2. WORD CHAINS (SOUND SWAP) STATE ---
@@ -161,7 +161,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
       const updatedChain = [...chainBuiltWords, currentChainStep.word];
       setChainBuiltWords(updatedChain);
       setBuddyMood('cheer');
-      setBuddyMessage(`Boom! You transformed it into "${currentChainStep.word}"! +5 Stars!`);
+      setBuddyMessage(`Boom! You transformed it into "${currentChainStep.word}"! +5 Honmoon Stars!`);
       speakAloud(currentChainStep.word, 0.76);
       onEarnArcadeReward({ stars: 5, game: 'chains', word: currentChainStep.word });
     } else {
@@ -179,7 +179,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
       onFinishArcadeRound(
         chainBuiltWords.slice(0, 5),
         `You climbed the whole ${currentPack.title}!`,
-        `Completed Word Chain: ${currentPack.title}`
+        `Completed Sound Swap: ${currentPack.title}`
       );
       return;
     }
@@ -218,7 +218,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
       playSparkleChime(muted);
       setHeartPhase('celebrate');
       setBuddyMood('cheer');
-      setBuddyMessage(`Vault unlocked! You tucked "${primaryHeartPart}" in your heart for "${currentHeart.word}"! +6 Stars!`);
+      setBuddyMessage(`Vault unlocked! You tucked "${primaryHeartPart}" in your heart for "${currentHeart.word}"! +6 Honmoon Stars!`);
       speakAloud(`${currentHeart.word}. ${currentHeart.sentence}`, 0.78);
       onEarnArcadeReward({ stars: 6, game: 'hearts', word: currentHeart.word });
     } else {
@@ -251,7 +251,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
     setTab(next);
     setBuddyMood('idle');
     if (next === 'syllables') {
-      setBuddyMessage('Jelly Slicer! Tap between the letters to split long words into bite-sized beats.');
+      setBuddyMessage('Beat Slicer! Tap between the letters to split long words into rhythmic beats.');
     } else if (next === 'chains') {
       setBuddyMessage('Sound Swap! Change just one sound tile to climb from one word to the next.');
     } else {
@@ -281,7 +281,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
           }`}
         >
           <Scissors className="w-5 h-5" aria-hidden="true" />
-          <span>Jelly Slicer</span>
+          <span>Beat Slicer</span>
         </button>
 
         <button
@@ -315,7 +315,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
         </button>
       </div>
 
-      {/* Live Squishy Buddy */}
+      {/* Live Idol Buddy */}
       <SquishyBuddy
         buddyId={buddyId}
         friendshipPoints={buddyFriendship}
@@ -326,14 +326,14 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
         muted={muted}
       />
 
-      {/* ===================== GAME 1: JELLY SLICER (SYLLABLES) ===================== */}
+      {/* ===================== GAME 1: BEAT SLICER (SYLLABLES) ===================== */}
       {tab === 'syllables' && (
         <section className="w-full max-w-3xl flex flex-col items-center gap-5">
           <SquishyChecklist
             total={syllableRound.length}
             completedCount={sylSolved ? sylIdx + 1 : sylIdx}
             currentIndex={sylIdx}
-            label="Jelly Slicer Progress"
+            label="Beat Slicer Progress"
           />
 
           <div className="w-full bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] p-6 sm:p-8 shadow-[0_8px_0_#E8DFD1] space-y-6 text-left">
@@ -344,7 +344,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                 </span>
                 <div>
                   <h2 className="text-xl sm:text-2xl font-bold text-[#2D2A3E]">
-                    Tap between letters to slice into {currentSyl.syllables.length} syllables!
+                    Tap between letters to slice into {currentSyl.syllables.length} beats!
                   </h2>
                   <p className="text-base text-[#5F5B74]">&ldquo;{currentSyl.sentence}&rdquo;</p>
                 </div>
@@ -357,7 +357,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
               />
             </div>
 
-            {/* Interactive Sliceable Jelly Word Bar */}
+            {/* Interactive Sliceable Rhythm Word Bar */}
             {!sylSolved ? (
               <div className="py-6 flex flex-wrap items-center justify-center gap-y-4">
                 {currentSyl.word.split('').map((ch, idx) => {
@@ -429,7 +429,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                   ))}
                 </div>
                 <p className="text-base font-semibold text-[#207251]">
-                  Tap any jelly slice to hear that syllable again!
+                  Tap any beat slice to hear that syllable again!
                 </p>
               </div>
             )}
@@ -447,7 +447,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFF4DC] border border-[#E5B85C] text-[#6B4E12] font-bold">
                   <Star className="w-5 h-5 fill-[#F5B82E] text-[#C98A0C]" aria-hidden="true" />
-                  <span>+6 Squishy Stars!</span>
+                  <span>+6 Honmoon Stars!</span>
                 </span>
               )}
 

@@ -144,18 +144,18 @@ interface SquishSoundProfile {
 }
 
 const SQUISHY_SOUND_PROFILES: Record<string, SquishSoundProfile> = {
-  'nice-cube': { squishStart: 220, squishDip: 150, popPeak: 580, wave: 'sine', pops: 1 },
-  'dream-drop': { squishStart: 310, squishDip: 240, popPeak: 720, wave: 'sine', pops: 2 },
-  'jelly-dohnut': { squishStart: 260, squishDip: 190, popPeak: 640, wave: 'triangle', pops: 2 },
-  'nice-cream-cone': { squishStart: 340, squishDip: 260, popPeak: 780, wave: 'sine', pops: 1 },
-  'groovy-glob': { squishStart: 200, squishDip: 140, popPeak: 680, wave: 'sine', pops: 2 },
-  'swirl-cube': { squishStart: 280, squishDip: 195, popPeak: 610, wave: 'triangle', pops: 2 },
-  'sparkle-heart': { squishStart: 380, squishDip: 300, popPeak: 880, wave: 'sine', pops: 2 },
-  'groovy-shroom': { squishStart: 190, squishDip: 130, popPeak: 470, wave: 'triangle', pops: 1 },
-  'mello-mallo': { squishStart: 165, squishDip: 120, popPeak: 390, wave: 'sine', pops: 1 },
-  'snowball-crunch': { squishStart: 240, squishDip: 180, popPeak: 540, wave: 'sine', pops: 1, crunch: true },
-  'cool-cat': { squishStart: 300, squishDip: 230, popPeak: 690, wave: 'triangle', pops: 2 },
-  'rainbow-glob': { squishStart: 260, squishDip: 210, popPeak: 820, wave: 'sine', pops: 3 },
+  zoey: { squishStart: 360, squishDip: 290, popPeak: 820, wave: 'sine', pops: 2 },
+  'derpy-tiger': { squishStart: 180, squishDip: 135, popPeak: 480, wave: 'triangle', pops: 1 },
+  rumi: { squishStart: 330, squishDip: 265, popPeak: 780, wave: 'sine', pops: 3 },
+  mira: { squishStart: 270, squishDip: 205, popPeak: 690, wave: 'triangle', pops: 2 },
+  'sussie-magpie': { squishStart: 420, squishDip: 350, popPeak: 940, wave: 'sine', pops: 2 },
+  bobby: { squishStart: 240, squishDip: 190, popPeak: 580, wave: 'triangle', pops: 2 },
+  jinu: { squishStart: 260, squishDip: 200, popPeak: 660, wave: 'sine', pops: 2 },
+  'honmoon-spark': { squishStart: 392, squishDip: 330, popPeak: 920, wave: 'sine', pops: 3 },
+  'baby-saja': { squishStart: 340, squishDip: 270, popPeak: 760, wave: 'sine', pops: 2 },
+  'mystery-saja': { squishStart: 290, squishDip: 225, popPeak: 710, wave: 'triangle', pops: 2 },
+  'star-lightstick': { squishStart: 380, squishDip: 310, popPeak: 880, wave: 'sine', pops: 3 },
+  'ramyeon-cup': { squishStart: 230, squishDip: 175, popPeak: 550, wave: 'sine', pops: 1, crunch: true },
 };
 
 export function playUniqueSquishySound(squishyId: string, muted: boolean): void {
@@ -163,7 +163,7 @@ export function playUniqueSquishySound(squishyId: string, muted: boolean): void 
   const ctx = getAudioContext();
   if (!ctx) return;
 
-  const profile = SQUISHY_SOUND_PROFILES[squishyId] ?? SQUISHY_SOUND_PROFILES['nice-cube'];
+  const profile = SQUISHY_SOUND_PROFILES[squishyId] ?? SQUISHY_SOUND_PROFILES.zoey;
   const now = ctx.currentTime;
 
   // Soft squish phase (gentle downward bend then bounce up)

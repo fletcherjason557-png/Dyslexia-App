@@ -4,9 +4,9 @@ import {
   BookOpen,
   Check,
   CloudRain,
-  Flower2,
   Gamepad2,
   Mic,
+  Shield,
   ShoppingBag,
   Sparkles,
   Star,
@@ -49,11 +49,11 @@ interface HomeScreenProps {
   onOpenCalmCorner: () => void;
 }
 
-const CHILL_MESSAGES = [
-  'Squish! Take one slow cosy breath before you begin.',
-  'Boing! Soft jelly squish—your brain is warming up nicely.',
-  'Pop! Shift the colours as many times as you like.',
-  'Ooh, soft and bouncy! Ready whenever you are.',
+const WARMUP_MESSAGES = [
+  'Mic check! Take one slow cosy breath before rehearsal begins.',
+  'Sparkle beat! Your brain is warming up for the Golden Honmoon!',
+  'Encore glow! Tap to switch stage outfit colours as many times as you like.',
+  'Stage ready! Zoey and the HUNTR/X crew are cheering for you!',
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -82,14 +82,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const activeBuddy = getSquishyById(activeBuddyId);
   const buddyStage = getFriendshipStage(buddyFriendship);
-  const niceCube = SQUISHY_COLLECTION[0];
-  const dreamDrop = SQUISHY_COLLECTION[1];
-  const jellyDohnut = SQUISHY_COLLECTION[2];
-  const groovyGlob = SQUISHY_COLLECTION[4];
-  const sparkleHeart = SQUISHY_COLLECTION[5];
+  const zoey = getSquishyById('zoey');
+  const derpyTiger = getSquishyById('derpy-tiger');
+  const rumi = getSquishyById('rumi');
+  const mira = getSquishyById('mira');
+  const lightstick = getSquishyById('star-lightstick');
 
   const [chillPaletteIdx, setChillPaletteIdx] = useState(0);
-  const [chillSquishing, setChillSquishing] = useState(false);
+  const [chillBouncing, setChillBouncing] = useState(false);
   const [chillTapCount, setChillTapCount] = useState(0);
 
   const handleAction = (cb: () => void) => {
@@ -97,58 +97,58 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     cb();
   };
 
-  const handleChillSquish = () => {
+  const handleWarmupTap = () => {
     playUniqueSquishySound(activeBuddy.id, muted);
     setChillPaletteIdx((idx) => (idx + 1) % activeBuddy.palettes.length);
     setChillTapCount((c) => c + 1);
-    setChillSquishing(true);
-    window.setTimeout(() => setChillSquishing(false), 430);
+    setChillBouncing(true);
+    window.setTimeout(() => setChillBouncing(false), 430);
   };
 
-  const chillMessage =
+  const warmupMessage =
     chillTapCount === 0
-      ? `Tap ${activeBuddy.name} for a calm sensory warm-up before you play!`
-      : CHILL_MESSAGES[(chillTapCount - 1) % CHILL_MESSAGES.length];
+      ? `Tap ${activeBuddy.name} for a calm backstage sound-check warm-up before you play!`
+      : WARMUP_MESSAGES[(chillTapCount - 1) % WARMUP_MESSAGES.length];
 
   const goalSessions = Math.min(completedSessions, parentGoal.targetSessions);
 
   return (
     <div className="flex flex-col gap-6 py-5">
-      {/* Welcome Banner with Live Buddy */}
+      {/* Welcome Banner with Live Idol Buddy */}
       <section className="bg-[#FFFDF9]/95 border-2 border-[#E5DDD0] rounded-[2rem] p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 text-left">
         <div className="space-y-2 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#5F489E]">
             <span>Buddy: {activeBuddy.name} ({buddyStage.label})</span>
             <span>·</span>
-            <span>🌷 {gardenBlooms} Garden {gardenBlooms === 1 ? 'Bloom' : 'Blooms'}</span>
+            <span>✨ {gardenBlooms} Honmoon {gardenBlooms === 1 ? 'Spark' : 'Sparks'}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-[#2D2A3E] leading-snug">
-            Pick a squishy superpower activity!
+            Power up the Golden Honmoon!
           </h2>
           <p className="text-lg text-[#5F5B74] leading-relaxed">
             Active Pattern: <strong className="text-[#2D2A3E]">{activeSetLabel}</strong> ({wordCount}{' '}
-            words) · {unlockedCount}/{totalSquishies} squishies · {storiesCount}{' '}
+            words) · {unlockedCount}/{totalSquishies} crew unlocked · {storiesCount}{' '}
             {storiesCount === 1 ? 'story' : 'stories'}
           </p>
         </div>
 
         <ReadAloudButton
-          textToSpeak={`Welcome to Squish and Spell! Your buddy ${activeBuddy.name} is ready to play. Today we are practising ${activeSetLabel}. You have ${squishyStars} Squishy Stars to spend in the Boutique!`}
+          textToSpeak={`Welcome to Honmoon Spell! Your buddy ${activeBuddy.name} is ready for rehearsal. Today we are practising ${activeSetLabel}. You have ${squishyStars} Honmoon Stars to spend in the Stage Boutique!`}
           label="Read Welcome"
           variant="primary"
         />
       </section>
 
-      {/* Daily Quests + Cosy Garden Strip (Cumulative — never resets on missed days!) */}
+      {/* Daily Quests + Golden Honmoon Shield (Cumulative — never resets on missed days!) */}
       <section
         aria-label="Today's Mini Quests"
         className="bg-[#FFF9E8] border-3 border-[#F0CF7A] rounded-[2rem] p-5 sm:p-6 shadow-[0_6px_0_#F0CF7A] space-y-4 text-left"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Flower2 className="w-6 h-6 text-[#2E8B67] shrink-0" aria-hidden="true" />
+            <Shield className="w-6 h-6 text-[#8A6300] shrink-0" aria-hidden="true" />
             <h3 className="text-xl font-bold text-[#5C410A]">
-              Today&rsquo;s Mini Quests &amp; Cosy Garden
+              Today&rsquo;s Show Quests &amp; Golden Honmoon
             </h3>
           </div>
           <div className="text-sm sm:text-base font-bold text-[#6B4E12] bg-[#FFFDF9] border border-[#E5B85C] rounded-full px-3.5 py-1">
@@ -193,7 +193,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 {isClaimed ? (
                   <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1D543D]">
                     <Check className="w-4 h-4" aria-hidden="true" />
-                    <span>Garden Flower Bloomed!</span>
+                    <span>Honmoon Spark Lit!</span>
                   </div>
                 ) : isComplete ? (
                   <button
@@ -205,11 +205,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     className="squishy-press min-h-[48px] px-4 rounded-xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_3px_0_#1A543D] cursor-pointer animate-squish-pop"
                   >
                     <Star className="w-4 h-4 fill-[#FFE082] text-[#FFE082]" aria-hidden="true" />
-                    <span>Claim +{quest.rewardStars} Stars &amp; Bloom!</span>
+                    <span>Claim +{quest.rewardStars} Stars &amp; Spark!</span>
                   </button>
                 ) : (
                   <div className="text-xs font-bold text-[#8A6300]">
-                    Reward: +{quest.rewardStars} Stars + 1 Flower
+                    Reward: +{quest.rewardStars} Stars + 1 Honmoon Spark
                   </div>
                 )}
               </div>
@@ -218,31 +218,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </section>
 
-      {/* Squishy Chill Zone: Decompression Warm-Up Pad */}
+      {/* Backstage Sound-Check Warm-Up Pad */}
       <section
-        aria-label="Squishy Chill Zone"
+        aria-label="Backstage Sound-Check Warm-Up"
         className="bg-[#EDF6FF] border-3 border-[#96C7F2] rounded-[2rem] p-6 sm:p-7 shadow-[0_6px_0_#96C7F2] flex flex-col sm:flex-row items-center justify-between gap-6 text-left"
       >
         <div className="space-y-3 flex-1">
           <div className="flex items-center gap-2 text-[#1D4E75] font-bold text-xl">
             <Sparkles className="w-6 h-6 shrink-0" aria-hidden="true" />
-            <span>Chill &amp; Squish Warm-Up</span>
+            <span>Backstage Beat Warm-Up</span>
           </div>
-          <p className="text-lg text-[#245C8A] leading-relaxed">{chillMessage}</p>
+          <p className="text-lg text-[#245C8A] leading-relaxed">{warmupMessage}</p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <ReadAloudButton textToSpeak={chillMessage} label="Hear" variant="soft" />
+            <ReadAloudButton textToSpeak={warmupMessage} label="Hear" variant="soft" />
             <span className="text-base font-semibold text-[#1D4E75]">
-              Squishes: {chillTapCount}
+              Stage Taps: {chillTapCount}
             </span>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={handleChillSquish}
-          aria-label={`Chill and Squish ${activeBuddy.name}. Tap to squish and shift colour.`}
-          className={`squishy-press shrink-0 flex flex-col items-center justify-center gap-2 min-w-[160px] min-h-[160px] px-6 py-4 rounded-[2rem] bg-[#FFFDF9] hover:bg-[#F5FAFF] border-3 border-[#86C7F7] shadow-[0_8px_0_#86C7F7] cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
-            chillSquishing ? 'animate-squish-pop' : ''
+          onClick={handleWarmupTap}
+          aria-label={`Tap ${activeBuddy.name} for a backstage chime and outfit colour shift.`}
+          className={`squishy-press shrink-0 flex flex-col items-center justify-center gap-2 min-w-[164px] min-h-[164px] px-6 py-4 rounded-[2rem] bg-[#FFFDF9] hover:bg-[#F5FAFF] border-3 border-[#86C7F7] shadow-[0_8px_0_#86C7F7] cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
+            chillBouncing ? 'animate-squish-pop' : ''
           }`}
         >
           <SquishySvg
@@ -252,21 +252,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             finish={squishyFinishes[activeBuddy.id] ?? 'classic'}
             className="w-24 h-24"
           />
-          <span className="text-base font-bold text-[#1D4E75]">Squish {activeBuddy.name}!</span>
+          <span className="text-base font-bold text-[#1D4E75]">High-Five {activeBuddy.name}!</span>
         </button>
       </section>
 
       {/* Core Literacy & Fun Activity Modes */}
       <section aria-label="Core Literacy Activities" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* 1. Multisensory Pattern Lab */}
+        {/* 1. Pattern Rehearsal Lab */}
         <article className="flex flex-col justify-between gap-4 p-6 rounded-[2rem] bg-[#D9F7EA] border-3 border-[#8AD9B8] shadow-[0_8px_0_#8AD9B8] text-[#1D543D] text-left">
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-base font-bold text-[#1D543D]">
               <Blocks className="w-5 h-5" aria-hidden="true" />
-              <span>1. Multisensory Pattern Lab</span>
+              <span>1. Pattern Rehearsal Lab</span>
             </span>
             <ReadAloudButton
-              textToSpeak="Multisensory Pattern Lab. Squish the matching jelly cube, trace the word in rainbow foam, and snap sound-box tiles together."
+              textToSpeak="Pattern Rehearsal Lab. Tap the matching stage cube, trace the word in neon rainbow glow, and snap sound-box tiles together with Zoey."
               label="Hear"
               variant="soft"
             />
@@ -278,17 +278,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => handleAction(onStartPatternLab)}
             className="squishy-press flex items-center gap-5 w-full min-h-[112px] p-4 rounded-3xl bg-[#FFFDF9]/80 hover:bg-[#FFFDF9] border-2 border-[#8AD9B8] text-left cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E]"
           >
-            <SquishySvg squishy={niceCube} paletteIndex={1} className="w-20 h-20 shrink-0" />
+            <SquishySvg squishy={zoey} paletteIndex={0} className="w-20 h-20 shrink-0" />
             <div className="space-y-1">
               <div className="text-2xl font-bold text-[#1D543D]">Start Pattern Lab</div>
               <p className="text-base sm:text-lg text-[#24664B] leading-snug">
-                Squish patterns, rainbow trace &amp; sound-box build (+5 Stars/word)
+                Stage patterns, rainbow trace &amp; sound-box build (+5 Stars/word)
               </p>
             </div>
           </button>
         </article>
 
-        {/* 2. Word Arcade (Syllable Slicer, Sound Swap, Heart Words) */}
+        {/* 2. Word Games Arcade */}
         <article className="flex flex-col justify-between gap-4 p-6 rounded-[2rem] bg-[#FFD8E6] border-3 border-[#F29BB9] shadow-[0_8px_0_#F29BB9] text-[#802344] text-left">
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-base font-bold text-[#802344]">
@@ -296,7 +296,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span>2. Word Games Arcade</span>
             </span>
             <ReadAloudButton
-              textToSpeak="Word Games Arcade. Slice long words in Jelly Slicer, climb Sound Swap word ladders, and unlock tricky Heart Words!"
+              textToSpeak="Word Games Arcade. Slice long words on beat in Beat Slicer, climb Sound Swap ladders, and unlock tricky Heart Words!"
               label="Hear"
               variant="soft"
             />
@@ -307,11 +307,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => handleAction(() => onOpenWordArcade('syllables'))}
             className="squishy-press flex items-center gap-5 w-full min-h-[112px] p-4 rounded-3xl bg-[#FFFDF9]/80 hover:bg-[#FFFDF9] border-2 border-[#F29BB9] text-left cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E]"
           >
-            <SquishySvg squishy={groovyGlob} paletteIndex={0} className="w-20 h-20 shrink-0" />
+            <SquishySvg squishy={mira} paletteIndex={0} className="w-20 h-20 shrink-0" />
             <div className="space-y-1">
               <div className="text-2xl font-bold text-[#802344]">Play Word Arcade</div>
               <p className="text-base sm:text-lg text-[#9E3861] leading-snug">
-                Jelly Slicer, Sound Swap chains &amp; Heart Word Vault
+                Beat Slicer, Sound Swap chains &amp; Heart Word Vault
               </p>
             </div>
           </button>
@@ -322,14 +322,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => handleAction(() => onOpenWordArcade('syllables'))}
               className="squishy-press px-3.5 py-2 rounded-xl bg-[#FFFDF9]/85 border border-[#F29BB9] text-[#802344] text-sm font-bold cursor-pointer"
             >
-              ✂️ Syllables
+              ✂️ Beat Slicer
             </button>
             <button
               type="button"
               onClick={() => handleAction(() => onOpenWordArcade('chains'))}
               className="squishy-press px-3.5 py-2 rounded-xl bg-[#FFFDF9]/85 border border-[#F29BB9] text-[#802344] text-sm font-bold cursor-pointer"
             >
-              🔁 Word Chains
+              🔁 Sound Swap
             </button>
             <button
               type="button"
@@ -349,7 +349,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span>3. Story Lounge</span>
             </span>
             <ReadAloudButton
-              textToSpeak="Story Lounge. Choose from 6 squishy stories or make a new one with your spelling words. Tap any word for a 3-second gentle rescue."
+              textToSpeak="Story Lounge. Read 6 K-Pop Demon Hunters paired stories starring Zoey and Derpy Tiger, or generate a new one with your spelling words!"
               label="Hear"
               variant="soft"
             />
@@ -360,25 +360,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => handleAction(onOpenStoryLounge)}
             className="squishy-press flex items-center gap-5 w-full min-h-[112px] p-4 rounded-3xl bg-[#FFFDF9]/80 hover:bg-[#FFFDF9] border-2 border-[#86C7F7] text-left cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E]"
           >
-            <SquishySvg squishy={dreamDrop} paletteIndex={1} className="w-20 h-20 shrink-0" />
+            <SquishySvg squishy={derpyTiger} paletteIndex={0} className="w-20 h-20 shrink-0" />
             <div className="space-y-1">
               <div className="text-2xl font-bold text-[#1D4E75]">Open Story Lounge</div>
               <p className="text-base sm:text-lg text-[#245C8A] leading-snug">
-                6 paired stories, Ear Reading &amp; Story Spark quizzes
+                6 HUNTR/X stories, Ear Reading &amp; Story Spark quizzes
               </p>
             </div>
           </button>
         </article>
 
-        {/* 4. Magic Scribe Studio */}
+        {/* 4. Zoey's Lyric & Story Studio */}
         <article className="flex flex-col justify-between gap-4 p-6 rounded-[2rem] bg-[#EAE1FD] border-3 border-[#B59DF0] shadow-[0_8px_0_#B59DF0] text-[#45327A] text-left">
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-base font-bold text-[#45327A]">
               <Mic className="w-5 h-5" aria-hidden="true" />
-              <span>4. Magic Scribe Studio</span>
+              <span>4. Zoey&rsquo;s Lyric &amp; Story Studio</span>
             </span>
             <ReadAloudButton
-              textToSpeak="Magic Scribe Studio. Pick two squishies and speak your own story out loud to earn 15 Squishy Stars!"
+              textToSpeak="Zoey's Lyric and Story Studio. Pick two characters and speak your own concert adventure out loud to earn 15 Honmoon Stars!"
               label="Hear"
               variant="soft"
             />
@@ -389,18 +389,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => handleAction(onOpenMagicScribe)}
             className="squishy-press flex items-center gap-5 w-full min-h-[112px] p-4 rounded-3xl bg-[#FFFDF9]/80 hover:bg-[#FFFDF9] border-2 border-[#B59DF0] text-left cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E]"
           >
-            <SquishySvg squishy={sparkleHeart} paletteIndex={1} className="w-20 h-20 shrink-0" />
+            <SquishySvg squishy={rumi} paletteIndex={0} className="w-20 h-20 shrink-0" />
             <div className="space-y-1">
-              <div className="text-2xl font-bold text-[#45327A]">Open Magic Scribe</div>
+              <div className="text-2xl font-bold text-[#45327A]">Open Lyric Studio</div>
               <p className="text-base sm:text-lg text-[#594396] leading-snug">
-                Speak your own adventure &amp; earn +15 Stars per story
+                Speak your own K-Pop story &amp; earn +15 Stars each
               </p>
             </div>
           </button>
         </article>
       </section>
 
-      {/* Shelf, Boutique & Calm Corner Row */}
+      {/* Idol Crew Boutique & Backstage Chill Lounge Row */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <button
           type="button"
@@ -408,14 +408,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           className="squishy-press w-full flex items-center justify-between gap-4 px-6 py-5 min-h-[92px] rounded-[1.75rem] bg-[#FFE4D6] hover:bg-[#FFD8C4] border-3 border-[#F5B08D] shadow-[0_6px_0_#F5B08D] text-[#7A351D] text-left cursor-pointer"
         >
           <div className="flex items-center gap-4">
-            <SquishySvg squishy={jellyDohnut} paletteIndex={0} className="w-16 h-16 shrink-0" />
+            <SquishySvg squishy={lightstick} paletteIndex={0} className="w-16 h-16 shrink-0" />
             <div>
               <div className="text-xl font-bold flex items-center gap-2">
                 <ShoppingBag className="w-5 h-5" aria-hidden="true" />
-                <span>Squishy Shelf &amp; Boutique</span>
+                <span>Idol Crew &amp; Stage Boutique</span>
               </div>
               <p className="text-base text-[#8C4327]">
-                Dress up buddies ({squishyStars} Stars) &amp; Word Trophy Vault
+                Style Zoey &amp; friends ({squishyStars} Stars) &amp; Word Trophy Vault
               </p>
             </div>
           </div>
@@ -429,20 +429,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div className="flex items-center gap-3.5">
             <CloudRain className="w-8 h-8 text-[#246A9E] shrink-0" aria-hidden="true" />
             <div>
-              <div className="text-xl font-bold">Calm Corner (Free-Play)</div>
+              <div className="text-xl font-bold">Backstage Chill Lounge</div>
               <p className="text-base text-[#5F5B74]">
-                Rain sounds, cosy ambient music &amp; squishy pops
+                Rain sounds, lo-fi synth chords &amp; tap your crew
               </p>
             </div>
           </div>
           <span className="text-sm sm:text-base font-bold px-3.5 py-2 rounded-xl bg-[#EDF6FF] border border-[#96C7F2] text-[#1D4E75] whitespace-nowrap shrink-0">
-            Relax
+            Chill
           </span>
         </button>
       </section>
 
       <footer className="text-left text-base text-[#5F5B74] py-1">
-        No timers · No red marks · Little &amp; often wins every time
+        No timers · No red marks · Little &amp; often powers up the Golden Honmoon
       </footer>
     </div>
   );
