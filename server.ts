@@ -53,16 +53,31 @@ function getTtsAiClient(): GoogleGenAI {
 
 app.post('/api/story-lounge', async (req, res) => {
   try {
-    const { squishies } = req.body as { squishies?: unknown };
+    const { squishies, practiceWords } = req.body as {
+      squishies?: unknown;
+      practiceWords?: unknown;
+    };
     const names = Array.isArray(squishies)
       ? squishies.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).slice(0, 3)
       : ['Nice Cube', 'Dream Drop'];
     const starring = names.length > 0 ? names : ['Nice Cube', 'Dream Drop'];
 
+    const focusWords = Array.isArray(practiceWords)
+      ? practiceWords
+          .filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+          .map((w) => w.trim().toLowerCase())
+          .slice(0, 5)
+      : [];
+
+    const wordsInstruction =
+      focusWords.length > 0
+        ? ` Naturally weave at least 3 of her current spelling words into the story: ${focusWords.join(', ')}.`
+        : '';
+
     const ai = getAiClient();
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
-      contents: `Write a hilarious, warm, age-appropriate adventure story for an 8-year-old girl starring her squishy fidget friends: ${starring.join(' and ')}. Split it into 4 alternating turns for Paired Reading: Turn 1 (parent: 2 engaging sentences), Turn 2 (child: 1 short, high-confidence sentence under 9 words), Turn 3 (parent: 2 funny sentences), Turn 4 (child: 1 short, satisfying ending sentence under 10 words).`,
+      contents: `Write a hilarious, warm, age-appropriate adventure story for an 8-year-old girl starring her squishy fidget friends: ${starring.join(' and ')}.${wordsInstruction} Split it into 4 alternating turns for Paired Reading: Turn 1 (parent: 2 engaging sentences), Turn 2 (child: 1 short, high-confidence sentence under 9 words), Turn 3 (parent: 2 funny sentences), Turn 4 (child: 1 short, satisfying ending sentence under 10 words). Also include 1 fun multiple-choice comprehension question ("sparkQuestion") with 3 short options.`,
       config: {
         systemInstruction:
           'You write joyful, Barrington Stoke style stories matching an 8-year-old girl’s intellect and humour, with vivid vocabulary for parent turns and short, clear, decodable sentences for child turns. Use British English spelling.',
@@ -82,6 +97,19 @@ app.post('/api/story-lounge', async (req, res) => {
                 },
               },
             },
+            sparkQuestion: {
+              type: Type.OBJECT,
+              properties: {
+                prompt: { type: Type.STRING, description: 'A fun comprehension question about the story' },
+                options: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'Exactly 3 short answer choices',
+                },
+                answerIndex: { type: Type.INTEGER, description: '0, 1, or 2 index of the correct option' },
+                celebration: { type: Type.STRING, description: 'Warm encouraging celebration sentence' },
+              },
+            },
           },
         },
       },
@@ -90,6 +118,12 @@ app.post('/api/story-lounge', async (req, res) => {
     const parsed = JSON.parse((response.text ?? '{}').trim()) as {
       title?: string;
       turns?: Array<{ role?: string; text?: string }>;
+      sparkQuestion?: {
+        prompt?: string;
+        options?: string[];
+        answerIndex?: number;
+        celebration?: string;
+      };
     };
 
     if (!parsed.title || !Array.isArray(parsed.turns) || parsed.turns.length < 2) {
@@ -102,11 +136,39 @@ app.post('/api/story-lounge', async (req, res) => {
       text: String(t.text ?? '').trim(),
     }));
 
+    const validSpark =
+      parsed.sparkQuestion &&
+      typeof parsed.sparkQuestion.prompt === 'string' &&
+      Array.isArray(parsed.sparkQuestion.options) &&
+      parsed.sparkQuestion.options.length === 3
+        ? {
+            prompt: parsed.sparkQuestion.prompt,
+            options: [
+              String(parsed.sparkQuestion.options[0]),
+              String(parsed.sparkQuestion.options[1]),
+              String(parsed.sparkQuestion.options[2]),
+            ] as [string, string, string],
+            answerIndex:
+              typeof parsed.sparkQuestion.answerIndex === 'number' &&
+              parsed.sparkQuestion.answerIndex >= 0 &&
+              parsed.sparkQuestion.answerIndex <= 2
+                ? parsed.sparkQuestion.answerIndex
+                : 0,
+            celebration:
+              typeof parsed.sparkQuestion.celebration === 'string' &&
+              parsed.sparkQuestion.celebration.trim()
+                ? parsed.sparkQuestion.celebration.trim()
+                : 'Brilliant listening and reading!',
+          }
+        : undefined;
+
     res.json({
       id: `lounge-${Date.now()}`,
       title: parsed.title,
       starring,
+      focusWords,
       turns: cleanTurns,
+      sparkQuestion: validSpark,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error.';

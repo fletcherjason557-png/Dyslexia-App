@@ -1,14 +1,29 @@
-import { STARTER_SQUISHY_IDS } from './squishies';
+import type { WordMasteryRecord } from './phonics';
+import { STARTER_SQUISHY_IDS, SquishyFinish } from './squishies';
 import { SAMPLE_SAVED_STORIES, SavedUserStory } from './stories';
 
 export type VoiceChoice = 'Kore' | 'Zephyr';
 export type PaperTint = 'cream' | 'blue' | 'mint';
 export type SpeechSpeed = 'slow' | 'normal';
+export type BuilderMode = 'chunks' | 'letters';
 
 export interface EffortLogEntry {
   id: string;
   dateLabel: string;
   summary: string;
+}
+
+export interface DailyQuestProgress {
+  dateKey: string;
+  wordsBuilt: number;
+  arcadeDone: number;
+  storiesDone: number;
+  claimedQuestIds: string[];
+}
+
+export interface ParentMilestoneGoal {
+  label: string;
+  targetSessions: number;
 }
 
 export interface AppProgress {
@@ -21,14 +36,50 @@ export interface AppProgress {
   speechSpeed: SpeechSpeed;
   paperTint: PaperTint;
   readingRulerOn: boolean;
+  builderMode: BuilderMode;
   completedSessions: number;
   wordsPracticed: number;
   storiesCreated: number;
   savedStories: SavedUserStory[];
   effortLog: EffortLogEntry[];
+  // Gamification & Rewards
+  squishyStars: number;
+  activeBuddyId: string;
+  buddyFriendship: Record<string, number>;
+  squishyFinishes: Record<string, SquishyFinish>;
+  ownedAccessories: string[];
+  equippedAccessories: Record<string, string | null>;
+  ownedShelfThemes: string[];
+  activeShelfTheme: string;
+  dailyQuests: DailyQuestProgress;
+  gardenBlooms: number;
+  // Adaptive Learning & Heart Words
+  wordMastery: Record<string, WordMasteryRecord>;
+  masteredHeartWords: string[];
+  masteredSyllableWords: string[];
+  // Parent Real-World Goal
+  parentGoal: ParentMilestoneGoal;
 }
 
 const STORAGE_KEY = 'squish_and_spell_progress_v2';
+
+export function getTodayDateKey(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function getDefaultDailyQuests(dateKey: string = getTodayDateKey()): DailyQuestProgress {
+  return {
+    dateKey,
+    wordsBuilt: 0,
+    arcadeDone: 0,
+    storiesDone: 0,
+    claimedQuestIds: [],
+  };
+}
 
 export function getDefaultProgress(): AppProgress {
   return {
@@ -41,11 +92,54 @@ export function getDefaultProgress(): AppProgress {
     speechSpeed: 'slow',
     paperTint: 'cream',
     readingRulerOn: false,
+    builderMode: 'chunks',
     completedSessions: 0,
     wordsPracticed: 0,
     storiesCreated: 0,
     savedStories: SAMPLE_SAVED_STORIES,
     effortLog: [],
+    squishyStars: 20, // Welcome starter stars so she can explore the Boutique soon!
+    activeBuddyId: STARTER_SQUISHY_IDS[0],
+    buddyFriendship: {
+      'nice-cube': 3,
+      'dream-drop': 1,
+    },
+    squishyFinishes: {
+      'nice-cube': 'classic',
+      'dream-drop': 'classic',
+    },
+    ownedAccessories: [],
+    equippedAccessories: {},
+    ownedShelfThemes: ['cosy-wood'],
+    activeShelfTheme: 'cosy-wood',
+    dailyQuests: getDefaultDailyQuests(),
+    gardenBlooms: 1,
+    wordMastery: {},
+    masteredHeartWords: [],
+    masteredSyllableWords: [],
+    parentGoal: {
+      label: 'Pick Friday family film night',
+      targetSessions: 5,
+    },
+  };
+}
+
+export function refreshDailyQuestsIfNeeded(
+  daily: DailyQuestProgress | undefined,
+  todayKey: string = getTodayDateKey()
+): DailyQuestProgress {
+  if (!daily || daily.dateKey !== todayKey) {
+    return getDefaultDailyQuests(todayKey);
+  }
+  return {
+    dateKey: todayKey,
+    wordsBuilt: typeof daily.wordsBuilt === 'number' && daily.wordsBuilt >= 0 ? daily.wordsBuilt : 0,
+    arcadeDone: typeof daily.arcadeDone === 'number' && daily.arcadeDone >= 0 ? daily.arcadeDone : 0,
+    storiesDone:
+      typeof daily.storiesDone === 'number' && daily.storiesDone >= 0 ? daily.storiesDone : 0,
+    claimedQuestIds: Array.isArray(daily.claimedQuestIds)
+      ? daily.claimedQuestIds.filter((id): id is string => typeof id === 'string')
+      : [],
   };
 }
 
@@ -59,6 +153,25 @@ export function loadProgress(): AppProgress {
       ? parsed.unlockedSquishies.filter((id): id is string => typeof id === 'string')
       : [];
     const mergedUnlocked = Array.from(new Set([...STARTER_SQUISHY_IDS, ...rawUnlocked]));
+
+    const activeBuddyId =
+      typeof parsed.activeBuddyId === 'string' && mergedUnlocked.includes(parsed.activeBuddyId)
+        ? parsed.activeBuddyId
+        : defaults.activeBuddyId;
+
+    const ownedShelfThemes = Array.isArray(parsed.ownedShelfThemes)
+      ? Array.from(
+          new Set([
+            'cosy-wood',
+            ...parsed.ownedShelfThemes.filter((id): id is string => typeof id === 'string'),
+          ])
+        )
+      : defaults.ownedShelfThemes;
+
+    const activeShelfTheme =
+      typeof parsed.activeShelfTheme === 'string' && ownedShelfThemes.includes(parsed.activeShelfTheme)
+        ? parsed.activeShelfTheme
+        : 'cosy-wood';
 
     return {
       unlockedSquishies: mergedUnlocked,
@@ -74,6 +187,7 @@ export function loadProgress(): AppProgress {
       paperTint:
         parsed.paperTint === 'blue' || parsed.paperTint === 'mint' ? parsed.paperTint : 'cream',
       readingRulerOn: Boolean(parsed.readingRulerOn),
+      builderMode: parsed.builderMode === 'letters' ? 'letters' : 'chunks',
       completedSessions:
         typeof parsed.completedSessions === 'number' && parsed.completedSessions >= 0
           ? parsed.completedSessions
@@ -91,6 +205,51 @@ export function loadProgress(): AppProgress {
           ? parsed.savedStories
           : defaults.savedStories,
       effortLog: Array.isArray(parsed.effortLog) ? parsed.effortLog : [],
+      squishyStars:
+        typeof parsed.squishyStars === 'number' && parsed.squishyStars >= 0
+          ? parsed.squishyStars
+          : defaults.squishyStars,
+      activeBuddyId,
+      buddyFriendship:
+        parsed.buddyFriendship && typeof parsed.buddyFriendship === 'object'
+          ? parsed.buddyFriendship
+          : defaults.buddyFriendship,
+      squishyFinishes:
+        parsed.squishyFinishes && typeof parsed.squishyFinishes === 'object'
+          ? parsed.squishyFinishes
+          : defaults.squishyFinishes,
+      ownedAccessories: Array.isArray(parsed.ownedAccessories)
+        ? parsed.ownedAccessories.filter((id): id is string => typeof id === 'string')
+        : [],
+      equippedAccessories:
+        parsed.equippedAccessories && typeof parsed.equippedAccessories === 'object'
+          ? parsed.equippedAccessories
+          : {},
+      ownedShelfThemes,
+      activeShelfTheme,
+      dailyQuests: refreshDailyQuestsIfNeeded(parsed.dailyQuests),
+      gardenBlooms:
+        typeof parsed.gardenBlooms === 'number' && parsed.gardenBlooms >= 0
+          ? parsed.gardenBlooms
+          : defaults.gardenBlooms,
+      wordMastery:
+        parsed.wordMastery && typeof parsed.wordMastery === 'object' ? parsed.wordMastery : {},
+      masteredHeartWords: Array.isArray(parsed.masteredHeartWords)
+        ? parsed.masteredHeartWords.filter((w): w is string => typeof w === 'string')
+        : [],
+      masteredSyllableWords: Array.isArray(parsed.masteredSyllableWords)
+        ? parsed.masteredSyllableWords.filter((w): w is string => typeof w === 'string')
+        : [],
+      parentGoal:
+        parsed.parentGoal &&
+        typeof parsed.parentGoal.label === 'string' &&
+        typeof parsed.parentGoal.targetSessions === 'number' &&
+        parsed.parentGoal.targetSessions >= 1
+          ? {
+              label: parsed.parentGoal.label,
+              targetSessions: Math.min(30, Math.max(1, Math.round(parsed.parentGoal.targetSessions))),
+            }
+          : defaults.parentGoal,
     };
   } catch {
     return defaults;

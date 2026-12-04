@@ -1,9 +1,15 @@
-import React, { useState } from 'react';
-import { Check, Delete, Heart, Lock, Unlock, Volume2, X } from 'lucide-react';
-import { BUILTIN_PHONICS_SETS, sanitizeWord, validateCustomWords } from '../utils/phonics';
+import React, { useMemo, useState } from 'react';
+import { Check, Delete, Gift, Heart, Lock, Sparkles, Unlock, Volume2, X } from 'lucide-react';
+import {
+  BUILTIN_PHONICS_SETS,
+  WordMasteryRecord,
+  getWordConfidenceStage,
+  sanitizeWord,
+  validateCustomWords,
+} from '../utils/phonics';
 import { playSoftBoing, playSparkleChime, playSquishPop } from '../utils/sound';
 import { speakAloud } from '../utils/speech';
-import type { EffortLogEntry, VoiceChoice } from '../utils/storage';
+import type { EffortLogEntry, ParentMilestoneGoal, VoiceChoice } from '../utils/storage';
 
 interface ParentZoneModalProps {
   activeSetId: string;
@@ -15,9 +21,14 @@ interface ParentZoneModalProps {
   storiesCreated: number;
   unlockedSquishyCount: number;
   effortLog: EffortLogEntry[];
+  wordMastery: Record<string, WordMasteryRecord>;
+  masteredHeartWords: string[];
+  masteredSyllableWords: string[];
+  parentGoal: ParentMilestoneGoal;
   muted: boolean;
   onSelectBuiltinSet: (setId: string) => void;
   onSaveCustomWords: (words: string[], groupPattern: string) => void;
+  onSaveParentGoal: (goal: ParentMilestoneGoal) => void;
   onSelectVoice: (voice: VoiceChoice) => void;
   onClose: () => void;
 }
@@ -34,9 +45,14 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
   storiesCreated,
   unlockedSquishyCount,
   effortLog,
+  wordMastery,
+  masteredHeartWords,
+  masteredSyllableWords,
+  parentGoal,
   muted,
   onSelectBuiltinSet,
   onSaveCustomWords,
+  onSaveParentGoal,
   onSelectVoice,
   onClose,
 }) => {
@@ -51,8 +67,34 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
     return initial.slice(0, 5);
   });
   const [draftGroupPattern, setDraftGroupPattern] = useState<string>(customGroupPattern);
+  const [draftGoalLabel, setDraftGoalLabel] = useState<string>(parentGoal.label);
+  const [draftGoalSessions, setDraftGoalSessions] = useState<number>(parentGoal.targetSessions);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
+
+  const foundationSets = useMemo(
+    () => BUILTIN_PHONICS_SETS.filter((s) => s.stage === 'foundation'),
+    []
+  );
+  const year34Sets = useMemo(
+    () => BUILTIN_PHONICS_SETS.filter((s) => s.stage === 'year34'),
+    []
+  );
+
+  // Warm, grade-free confidence snapshot for parents
+  const confidenceSnapshot = useMemo(() => {
+    const confident: string[] = [];
+    const growing: string[] = [];
+    for (const [word, rec] of Object.entries(wordMastery)) {
+      const stage = getWordConfidenceStage(rec);
+      if (stage === 'confident') confident.push(word);
+      else if (stage === 'growing') growing.push(word);
+    }
+    return {
+      confident: confident.sort(),
+      growing: growing.sort(),
+    };
+  }, [wordMastery]);
 
   const handleDigit = (digit: string) => {
     if (pinInput.length >= 4) return;
@@ -102,6 +144,15 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
     );
   };
 
+  const handleSaveGoal = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanLabel = draftGoalLabel.trim() || 'Pick Friday family film night';
+    const cleanTarget = Math.min(30, Math.max(1, Number(draftGoalSessions) || 5));
+    playSparkleChime(muted);
+    onSaveParentGoal({ label: cleanLabel, targetSessions: cleanTarget });
+    setSavedBanner(`Saved family reward goal: "${cleanLabel}" (${cleanTarget} sessions)!`);
+  };
+
   const handlePickSet = (setId: string) => {
     playSquishPop(muted);
     onSelectBuiltinSet(setId);
@@ -143,7 +194,7 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
         {!unlocked ? (
           <div className="flex flex-col items-center gap-5 py-2 text-center">
             <p className="text-lg text-[#5F5B74]">
-              Enter the 4-digit Parent PIN to adjust word sets, voice settings, or view effort milestones.
+              Enter the 4-digit Parent PIN to adjust word sets, set family reward milestones, or view gentle learning insights.
             </p>
             <p className="text-base text-[#7A748E]">Default PIN: 1234</p>
 
@@ -211,16 +262,16 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
               </div>
             )}
 
-            {/* Effort-Focused Progress Log (NO grades or percentages!) */}
-            <section className="space-y-3 bg-[#FFFDF9]/90 border-2 border-[#E5DDD0] rounded-3xl p-5">
+            {/* Effort & Confidence Snapshot (NO grades or percentages!) */}
+            <section className="space-y-3 bg-[#FFFDF9]/95 border-2 border-[#E5DDD0] rounded-3xl p-5">
               <div className="flex items-center gap-2 text-[#5F489E]">
                 <Heart className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <h3 className="text-lg font-bold text-[#2D2A3E]">
-                  Effort &amp; Consistency Log
+                  Effort &amp; Pattern Confidence Snapshot
                 </h3>
               </div>
               <p className="text-base text-[#5F5B74]">
-                Celebrating showing up, curious trying, and little-and-often wins (no grades or scores).
+                Celebrating showing up and steady orthographic mapping (never shown as grades or scores to her).
               </p>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
@@ -234,13 +285,13 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
                   <div className="text-2xl font-bold text-[#1D4E75] tabular-nums">
                     {wordsPracticed}
                   </div>
-                  <div className="text-sm font-semibold text-[#245C8A]">Words Practised</div>
+                  <div className="text-sm font-semibold text-[#245C8A]">Words Built</div>
                 </div>
                 <div className="rounded-2xl bg-[#EAE1FD] border border-[#B59DF0] p-3">
                   <div className="text-2xl font-bold text-[#45327A] tabular-nums">
-                    {storiesCreated}
+                    {masteredHeartWords.length + masteredSyllableWords.length}
                   </div>
-                  <div className="text-sm font-semibold text-[#594396]">Stories Created</div>
+                  <div className="text-sm font-semibold text-[#594396]">Arcade Wins</div>
                 </div>
                 <div className="rounded-2xl bg-[#FFE4D6] border border-[#F5B08D] p-3">
                   <div className="text-2xl font-bold text-[#7A351D] tabular-nums">
@@ -250,12 +301,39 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
                 </div>
               </div>
 
+              {/* Adaptive Word Confidence Insight */}
+              {(confidenceSnapshot.confident.length > 0 || confidenceSnapshot.growing.length > 0) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div className="rounded-2xl bg-[#ECF9F2] border border-[#8AD9B8] p-3.5 space-y-1.5">
+                    <div className="text-sm font-bold text-[#1D543D] flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
+                      <span>Feeling Confident ({confidenceSnapshot.confident.length})</span>
+                    </div>
+                    <p className="text-sm text-[#24664B]">
+                      {confidenceSnapshot.confident.length > 0
+                        ? confidenceSnapshot.confident.join(', ')
+                        : 'Words appear here after 2 smooth runs!'}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-[#FFF4DC] border border-[#E5B85C] p-3.5 space-y-1.5">
+                    <div className="text-sm font-bold text-[#6B4E12]">
+                      Ready for Gentle Replay ({confidenceSnapshot.growing.length})
+                    </div>
+                    <p className="text-sm text-[#8A5D1B]">
+                      {confidenceSnapshot.growing.length > 0
+                        ? `${confidenceSnapshot.growing.join(', ')} (auto-replayed as Review Sparkles!)`
+                        : 'None right now — great steady flow!'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {effortLog.length > 0 && (
                 <ul className="space-y-2 pt-2">
                   {effortLog.slice(0, 5).map((entry) => (
                     <li
                       key={entry.id}
-                      className="flex flex-wrap items-center justify-between gap-2 text-base bg-[#FDF8F0] border border-[#E5DDD0] rounded-xl px-4 py-2"
+                      className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base bg-[#FDF8F0] border border-[#E5DDD0] rounded-xl px-4 py-2"
                     >
                       <span className="font-semibold text-[#2D2A3E]">{entry.summary}</span>
                       <span className="text-sm text-[#5F5B74]">{entry.dateLabel}</span>
@@ -263,13 +341,57 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
                   ))}
                 </ul>
               )}
+
+              <div className="text-sm text-[#5F5B74] pt-1">
+                Stories dictated in Magic Scribe: <strong>{storiesCreated}</strong> · Heart Words unlocked:{' '}
+                <strong>{masteredHeartWords.length}</strong> · Multi-syllable words sliced:{' '}
+                <strong>{masteredSyllableWords.length}</strong>
+              </div>
+            </section>
+
+            {/* Family Real-World Reward Milestone */}
+            <section className="space-y-3 bg-[#FFFDF9]/95 border-2 border-[#E5DDD0] rounded-3xl p-5">
+              <div className="flex items-center gap-2 text-[#8A6300]">
+                <Gift className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <h3 className="text-lg font-bold text-[#2D2A3E]">Family Reward Milestone</h3>
+              </div>
+              <p className="text-sm sm:text-base text-[#5F5B74]">
+                Set a real-world celebration together on the Home screen when she reaches her session goal!
+              </p>
+              <form onSubmit={handleSaveGoal} className="flex flex-col sm:flex-row gap-3">
+                <input
+                  type="text"
+                  value={draftGoalLabel}
+                  onChange={(e) => setDraftGoalLabel(e.target.value)}
+                  placeholder="e.g. Pick Friday family film night"
+                  maxLength={50}
+                  className="flex-1 min-h-[52px] px-4 rounded-2xl bg-[#FDF8F0] border-2 border-[#DFD6C7] text-base font-medium text-[#2D2A3E]"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={draftGoalSessions}
+                  onChange={(e) => setDraftGoalSessions(Number(e.target.value))}
+                  aria-label="Target number of sessions"
+                  className="w-24 min-h-[52px] px-3 rounded-2xl bg-[#FDF8F0] border-2 border-[#DFD6C7] text-base font-bold text-[#2D2A3E]"
+                />
+                <button
+                  type="submit"
+                  className="squishy-press min-h-[52px] px-5 rounded-2xl bg-[#FFF0B3] hover:bg-[#FFE794] border-2 border-[#E5B85C] text-[#6B4E12] font-bold text-base cursor-pointer"
+                >
+                  Save Goal
+                </button>
+              </form>
             </section>
 
             {/* Built-in Year 3/4 Phonics Sets */}
-            <section className="space-y-3">
-              <h3 className="text-lg font-bold text-[#2D2A3E]">Year 3 &amp; 4 Single-Pattern Sets</h3>
+            <section className="space-y-4">
+              <h3 className="text-lg font-bold text-[#2D2A3E]">
+                Year 3 &amp; 4 Pattern Sets ({year34Sets.length} sets)
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {BUILTIN_PHONICS_SETS.map((set) => {
+                {year34Sets.map((set) => {
                   const isActive = activeSetId === set.id;
                   return (
                     <button
@@ -293,13 +415,42 @@ export const ParentZoneModal: React.FC<ParentZoneModalProps> = ({
                   );
                 })}
               </div>
+
+              <h3 className="text-lg font-bold text-[#2D2A3E] pt-2">
+                Core Foundation Consolidation Sets ({foundationSets.length} sets)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {foundationSets.map((set) => {
+                  const isActive = activeSetId === set.id;
+                  return (
+                    <button
+                      key={set.id}
+                      type="button"
+                      onClick={() => handlePickSet(set.id)}
+                      className={`squishy-press text-left p-4 min-h-[84px] rounded-2xl border-2 cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
+                        isActive
+                          ? 'bg-[#C7E8FF] border-[#246A9E] text-[#1D4E75]'
+                          : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#2D2A3E] hover:bg-[#F7F1E7]'
+                      }`}
+                    >
+                      <div className="font-bold text-base flex items-center justify-between gap-2">
+                        <span>{set.name}</span>
+                        {isActive && <Check className="w-5 h-5 shrink-0" aria-hidden="true" />}
+                      </div>
+                      <div className="text-sm text-[#5F5B74] mt-1">
+                        {set.words.map((w) => w.word).join(', ')}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </section>
 
             {/* Custom 3 to 5 Weekly Spelling Words (Grouped by Pattern) */}
             <section className="space-y-3 pt-2 border-t border-[#E6DDD0]">
               <div>
                 <h3 className="text-lg font-bold text-[#2D2A3E]">
-                  Custom Weekly Spelling Words (3 to 5 words)
+                  Custom Weekly School Spelling Words (3 to 5 words)
                 </h3>
                 <p className="text-base text-[#5F5B74]">
                   Enter 3 to 5 school spelling words and an optional shared pattern (like ight, oa, or ch).

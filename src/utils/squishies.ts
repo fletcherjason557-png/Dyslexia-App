@@ -22,6 +22,42 @@ export interface BrainSuperpowerCard {
   realStrengthNote: string;
 }
 
+export type SquishyFinish = 'classic' | 'shimmer' | 'galaxy';
+
+export interface SquishyAccessory {
+  id: string;
+  name: string;
+  cost: number;
+  emoji: string;
+  description: string;
+}
+
+export interface ShelfTheme {
+  id: string;
+  name: string;
+  cost: number;
+  emoji: string;
+  description: string;
+  bgClass: string;
+  borderClass: string;
+  badgeText: string;
+}
+
+export interface DailyQuestTemplate {
+  id: string;
+  title: string;
+  emoji: string;
+  target: number;
+  rewardStars: number;
+  metric: 'wordsBuilt' | 'arcadeDone' | 'storiesDone';
+}
+
+export interface FriendshipStage {
+  label: string;
+  hearts: number;
+  nextAt: number | null;
+}
+
 export const SQUISHY_COLLECTION: SquishyToy[] = [
   {
     id: 'nice-cube',
@@ -157,6 +193,149 @@ export const SQUISHY_COLLECTION: SquishyToy[] = [
   },
 ];
 
+export const SQUISHY_ACCESSORIES: SquishyAccessory[] = [
+  {
+    id: 'star-crown',
+    name: 'Star Crown',
+    cost: 15,
+    emoji: '👑',
+    description: 'A shiny golden crown for a spelling superstar.',
+  },
+  {
+    id: 'cool-sunnies',
+    name: 'Cool Sunnies',
+    cost: 20,
+    emoji: '🕶️',
+    description: 'Pastel star shades for chilled-out reading.',
+  },
+  {
+    id: 'cosy-headphones',
+    name: 'Ear-Read Headphones',
+    cost: 20,
+    emoji: '🎧',
+    description: 'Fluffy lavender headphones for Story Lounge.',
+  },
+  {
+    id: 'pastel-bow',
+    name: 'Pastel Ribbon Bow',
+    cost: 15,
+    emoji: '🎀',
+    description: 'A bouncy berry-pink bow perched right on top.',
+  },
+  {
+    id: 'wizard-hat',
+    name: 'Word Wizard Hat',
+    cost: 30,
+    emoji: '🧙',
+    description: 'A starry violet hat for decoding magic words.',
+  },
+  {
+    id: 'fairy-wings',
+    name: 'Shimmer Wings',
+    cost: 35,
+    emoji: '🧚',
+    description: 'Translucent pastel wings that flutter on every squish.',
+  },
+  {
+    id: 'flower-clip',
+    name: 'Daisy Blossom',
+    cost: 15,
+    emoji: '🌼',
+    description: 'A sunny garden flower tucked beside the ear.',
+  },
+  {
+    id: 'detective-cap',
+    name: 'Pattern Detective Cap',
+    cost: 25,
+    emoji: '🕵️',
+    description: 'For spotting sneaky silent letters and phonics teams.',
+  },
+  {
+    id: 'rainbow-halo',
+    name: 'Rainbow Halo',
+    cost: 40,
+    emoji: '🌈',
+    description: 'A glowing pastel rainbow arch floating overhead.',
+  },
+  {
+    id: 'sparkle-scarf',
+    name: 'Cosy Stripe Scarf',
+    cost: 25,
+    emoji: '🧣',
+    description: 'A warm pastel scarf for chilly Calm Corner rain.',
+  },
+];
+
+export const SHELF_THEMES: ShelfTheme[] = [
+  {
+    id: 'cosy-wood',
+    name: 'Cosy Bedroom Shelf',
+    cost: 0,
+    emoji: '🪴',
+    description: 'Warm cream shelves with soft sunlight.',
+    bgClass: 'bg-[#FFFDF9]/90',
+    borderClass: 'border-[#E5DDD0]',
+    badgeText: 'Warm & Cosy',
+  },
+  {
+    id: 'cloud-palace',
+    name: 'Cloud Palace',
+    cost: 30,
+    emoji: '☁️',
+    description: 'Dreamy sky-blue clouds and floating starlight.',
+    bgClass: 'bg-gradient-to-br from-[#EDF6FF] via-[#F4F0FF] to-[#FFFDF9]',
+    borderClass: 'border-[#96C7F2]',
+    badgeText: 'Fluffy Skies',
+  },
+  {
+    id: 'jelly-forest',
+    name: 'Jelly Moss Garden',
+    cost: 35,
+    emoji: '🌿',
+    description: 'Soft mint moss, woodland glow, and bouncy toadstools.',
+    bgClass: 'bg-gradient-to-br from-[#ECF9F2] via-[#F2FBF6] to-[#FFF8EE]',
+    borderClass: 'border-[#8AD9B8]',
+    badgeText: 'Mint Meadow',
+  },
+  {
+    id: 'starry-galaxy',
+    name: 'Pastel Starlight',
+    cost: 45,
+    emoji: '✨',
+    description: 'Twinkling lilac nebula with soft golden stars.',
+    bgClass: 'bg-gradient-to-br from-[#EAE1FD] via-[#FCE8F3] to-[#EDF6FF]',
+    borderClass: 'border-[#B59DF0]',
+    badgeText: 'Starlight Magic',
+  },
+];
+
+export const DAILY_QUEST_TEMPLATES: DailyQuestTemplate[] = [
+  {
+    id: 'quest-words',
+    title: 'Build 5 Pattern Lab words',
+    emoji: '🧩',
+    target: 5,
+    rewardStars: 20,
+    metric: 'wordsBuilt',
+  },
+  {
+    id: 'quest-arcade',
+    title: 'Play 3 Word Arcade puzzles',
+    emoji: '✂️',
+    target: 3,
+    rewardStars: 20,
+    metric: 'arcadeDone',
+  },
+  {
+    id: 'quest-story',
+    title: 'Enjoy 1 Story or Magic Scribe tale',
+    emoji: '📖',
+    target: 1,
+    rewardStars: 20,
+    metric: 'storiesDone',
+  },
+];
+
 export const BRAIN_SUPERPOWER_CARDS: BrainSuperpowerCard[] = [
   {
     id: 'big-picture-thinker',
@@ -222,19 +401,72 @@ export const BRAIN_SUPERPOWER_CARDS: BrainSuperpowerCard[] = [
 
 export const STARTER_SQUISHY_IDS = ['nice-cube', 'dream-drop'];
 
+export function getSquishyById(id: string): SquishyToy {
+  return SQUISHY_COLLECTION.find((s) => s.id === id) ?? SQUISHY_COLLECTION[0];
+}
+
+export function getFriendshipStage(points: number): FriendshipStage {
+  if (points >= 30) {
+    return { label: 'Super Squish', hearts: 4, nextAt: null };
+  }
+  if (points >= 15) {
+    return { label: 'Squish Bestie', hearts: 3, nextAt: 30 };
+  }
+  if (points >= 5) {
+    return { label: 'Cosy Pal', hearts: 2, nextAt: 15 };
+  }
+  return { label: 'New Friend', hearts: 1, nextAt: 5 };
+}
+
 export function getUnlockedSuperpowerCards(unlockedSquishyCount: number): BrainSuperpowerCard[] {
   return BRAIN_SUPERPOWER_CARDS.filter((card) => unlockedSquishyCount >= card.unlockAtSquishies);
 }
 
 export function pickNextMysterySquishy(
   unlockedIds: string[],
-  rng: () => number = Math.random
-): { squishy: SquishyToy; isNewUnlock: boolean } {
+  rng: () => number = Math.random,
+  existingFinishes: Record<string, SquishyFinish> = {}
+): {
+  squishy: SquishyToy;
+  isNewUnlock: boolean;
+  finishAwarded: SquishyFinish;
+  isFinishUpgrade: boolean;
+} {
   const locked = SQUISHY_COLLECTION.filter((s) => !unlockedIds.includes(s.id));
   if (locked.length > 0) {
     const idx = Math.floor(rng() * locked.length);
-    return { squishy: locked[idx], isNewUnlock: true };
+    const finishRoll = rng();
+    const finishAwarded: SquishyFinish =
+      finishRoll > 0.85 ? 'galaxy' : finishRoll > 0.55 ? 'shimmer' : 'classic';
+    return {
+      squishy: locked[idx],
+      isNewUnlock: true,
+      finishAwarded,
+      isFinishUpgrade: false,
+    };
   }
+
+  // After all 12 are unlocked, upgrade classic -> shimmer -> galaxy so Mystery Boxes stay exciting!
+  const upgradeable = SQUISHY_COLLECTION.filter(
+    (s) => (existingFinishes[s.id] ?? 'classic') !== 'galaxy'
+  );
+  if (upgradeable.length > 0) {
+    const picked = upgradeable[Math.floor(rng() * upgradeable.length)];
+    const current = existingFinishes[picked.id] ?? 'classic';
+    const nextFinish: SquishyFinish = current === 'classic' ? 'shimmer' : 'galaxy';
+    return {
+      squishy: picked,
+      isNewUnlock: false,
+      finishAwarded: nextFinish,
+      isFinishUpgrade: true,
+    };
+  }
+
   const idx = Math.floor(rng() * SQUISHY_COLLECTION.length);
-  return { squishy: SQUISHY_COLLECTION[idx], isNewUnlock: false };
+  return {
+    squishy: SQUISHY_COLLECTION[idx],
+    isNewUnlock: false,
+    finishAwarded: 'galaxy',
+    isFinishUpgrade: false,
+  };
 }
