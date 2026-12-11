@@ -10,11 +10,8 @@ export interface WordChainStep {
   word: string;
   emoji: string;
   clue: string;
-  /** The prefix before the swapped chunk */
   before: string;
-  /** The target chunk to snap in */
   swapTarget: string;
-  /** The suffix after the swapped chunk */
   after: string;
   options: [string, string, string];
 }
@@ -43,125 +40,134 @@ export interface HeartWordEntry {
   distractorHeartParts: [string, string];
 }
 
+/**
+ * Inspired by Nessy Writing Beach: sentence construction with conjunctions,
+ * clause order, and clear punctuation.
+ */
+export interface SentenceBuilderItem {
+  id: string;
+  focusSkill: string;
+  emoji: string;
+  hint: string;
+  chunks: string[];
+  fullSentence: string;
+}
+
 export const SYLLABLE_WORDS: SyllableWord[] = [
   {
     id: 'basket',
     word: 'basket',
     syllables: ['bas', 'ket'],
     emoji: '🧺',
-    sentence: 'Bobby packed warm snacks in a backstage picnic basket.',
+    sentence: 'We packed warm scones and apples into the picnic basket.',
   },
   {
     id: 'rainbow',
     word: 'rainbow',
     syllables: ['rain', 'bow'],
     emoji: '🌈',
-    sentence: 'A giant rainbow glowed over the Seoul concert rooftop.',
+    sentence: 'A bright rainbow arched across the hills after the shower.',
   },
   {
     id: 'pillow',
     word: 'pillow',
     syllables: ['pil', 'low'],
     emoji: '🛏️',
-    sentence: 'Derpy Tiger built the cosiest backstage pillow fort ever.',
+    sentence: 'She fluffed up her soft feather pillow before bedtime reading.',
   },
   {
-    id: 'monster',
-    word: 'monster',
-    syllables: ['mon', 'ster'],
-    emoji: '👾',
-    sentence: 'A goofy purple shadow monster tripped over a drumstick.',
+    id: 'lantern',
+    word: 'lantern',
+    syllables: ['lan', 'tern'],
+    emoji: '🏮',
+    sentence: 'The warm paper lantern glowed softly in the evening dusk.',
   },
   {
     id: 'planet',
     word: 'planet',
     syllables: ['plan', 'et'],
     emoji: '🪐',
-    sentence: 'Their hit chorus echoed across the whole sparkly planet.',
+    sentence: 'Saturn is a giant ringed planet in our solar system.',
   },
   {
     id: 'dolphin',
     word: 'dolphin',
     syllables: ['dol', 'phin'],
     emoji: '🐬',
-    sentence: 'A playful dolphin leaped over the turquoise Busan wave.',
+    sentence: 'A playful dolphin leaped smoothly over the sparkling wave.',
   },
   {
     id: 'adventure',
     word: 'adventure',
     syllables: ['ad', 'ven', 'ture'],
     emoji: '🗺️',
-    sentence: 'Every song opens the door to a brand new adventure.',
+    sentence: 'Every good book opens the door to a brand-new adventure.',
   },
   {
     id: 'fantastic',
     word: 'fantastic',
     syllables: ['fan', 'tas', 'tic'],
     emoji: '🌟',
-    sentence: 'Zoey cheered that you did a fantastic job slicing that word!',
+    sentence: 'Breaking long words into syllables is a fantastic reading strategy.',
   },
   {
     id: 'remember',
     word: 'remember',
     syllables: ['re', 'mem', 'ber'],
     emoji: '🧠',
-    sentence: 'Slicing syllables helps your brain remember tricky lyrics.',
+    sentence: 'Saying each syllable clearly helps your brain remember spellings.',
   },
   {
     id: 'butterfly',
     word: 'butterfly',
     syllables: ['but', 'ter', 'fly'],
     emoji: '🦋',
-    sentence: 'A pastel butterfly rested on Mira’s stage ribbon.',
+    sentence: 'A blue butterfly rested quietly on a lavender bush.',
   },
   {
     id: 'wonderful',
     word: 'wonderful',
     syllables: ['won', 'der', 'ful'],
     emoji: '✨',
-    sentence: 'Rumi sang a wonderful harmony that lit up the arena.',
+    sentence: 'She built a wonderful cardboard treehouse on Saturday.',
   },
   {
     id: 'dinosaur',
     word: 'dinosaur',
     syllables: ['di', 'no', 'saur'],
     emoji: '🦕',
-    sentence: 'Zoey doodled a friendly green dinosaur wearing glittery trainers.',
+    sentence: 'We saw a huge dinosaur skeleton at the Natural History Museum.',
   },
   {
     id: 'discover',
     word: 'discover',
     syllables: ['dis', 'cov', 'er'],
     emoji: '🔍',
-    sentence: 'Let us discover what is hiding inside the mystery stage box.',
+    sentence: 'Look under the mossy stones to discover tiny woodland beetles.',
   },
   {
-    id: 'magical',
-    word: 'magical',
-    syllables: ['mag', 'i', 'cal'],
-    emoji: '🪄',
-    sentence: 'The Golden Honmoon shimmered with a magical glow.',
+    id: 'umbrella',
+    word: 'umbrella',
+    syllables: ['um', 'brel', 'la'],
+    emoji: '☂️',
+    sentence: 'Pop open your bright yellow umbrella before stepping outside.',
   },
   {
     id: 'imagine',
     word: 'imagine',
     syllables: ['im', 'ag', 'ine'],
     emoji: '🎨',
-    sentence: 'Imagine singing on a neon rooftop with Zoey and Derpy Tiger.',
+    sentence: 'Close your eyes and imagine designing your dream treehouse.',
   },
   {
     id: 'happiness',
     word: 'happiness',
     syllables: ['hap', 'pi', 'ness'],
     emoji: '💛',
-    sentence: 'Music and kindness fill the arena with happiness.',
+    sentence: 'Kindness and time together fill the home with happiness.',
   },
 ];
 
-/**
- * Computes the exact 1-based letter boundary indices where a word splits into syllables.
- * For example, ['bas', 'ket'] -> [3]; ['ad', 'ven', 'ture'] -> [2, 5].
- */
 export function getSyllableSplitIndices(syllables: string[]): number[] {
   const indices: number[] = [];
   let running = 0;
@@ -175,7 +181,7 @@ export function getSyllableSplitIndices(syllables: string[]): number[] {
 export const WORD_CHAINS: WordChainPack[] = [
   {
     id: 'chain-ight',
-    title: 'Starlight Ladder (-ight)',
+    title: 'The -ight Word Ladder',
     focusLabel: '-ight',
     startWord: 'night',
     startEmoji: '🌙',
@@ -209,8 +215,8 @@ export const WORD_CHAINS: WordChainPack[] = [
       },
       {
         word: 'fright',
-        emoji: '👻',
-        clue: 'Change the front blend for a silly jump-scare word: fright.',
+        emoji: '😮',
+        clue: 'Change the front blend for a sudden jump-scare word: fright.',
         before: '',
         swapTarget: 'fr',
         after: 'ight',
@@ -220,7 +226,7 @@ export const WORD_CHAINS: WordChainPack[] = [
   },
   {
     id: 'chain-ea',
-    title: 'Backstage Tea Swap (ea)',
+    title: 'Long "ea" Sound Chain',
     focusLabel: 'ea',
     startWord: 'sea',
     startEmoji: '🌊',
@@ -237,7 +243,7 @@ export const WORD_CHAINS: WordChainPack[] = [
       {
         word: 'team',
         emoji: '🤝',
-        clue: 'Add an ending sound for friends working together: team.',
+        clue: 'Add an ending sound for people working together: team.',
         before: 'tea',
         swapTarget: 'm',
         after: '',
@@ -246,7 +252,7 @@ export const WORD_CHAINS: WordChainPack[] = [
       {
         word: 'steam',
         emoji: '♨️',
-        clue: 'Change the front to a blend for hot mist rising from a kettle: steam.',
+        clue: 'Change the front to a blend for warm mist rising from a kettle: steam.',
         before: '',
         swapTarget: 'st',
         after: 'eam',
@@ -255,7 +261,7 @@ export const WORD_CHAINS: WordChainPack[] = [
       {
         word: 'dream',
         emoji: '☁️',
-        clue: 'Swap the front blend for a bedtime adventure in your head: dream.',
+        clue: 'Swap the front blend for a story in your sleep: dream.',
         before: '',
         swapTarget: 'dr',
         after: 'eam',
@@ -265,7 +271,7 @@ export const WORD_CHAINS: WordChainPack[] = [
   },
   {
     id: 'chain-digraph',
-    title: 'Encore Beat Swap (sh / ch)',
+    title: 'Digraph Sound Swap (sh / ch)',
     focusLabel: 'sh & ch',
     startWord: 'ship',
     startEmoji: '🚢',
@@ -273,7 +279,7 @@ export const WORD_CHAINS: WordChainPack[] = [
       {
         word: 'shop',
         emoji: '🛍️',
-        clue: 'Swap the middle vowel to make a place to buy treats: shop.',
+        clue: 'Swap the middle vowel to make a place to buy things: shop.',
         before: 'sh',
         swapTarget: 'o',
         after: 'p',
@@ -282,7 +288,7 @@ export const WORD_CHAINS: WordChainPack[] = [
       {
         word: 'chop',
         emoji: '🥕',
-        clue: 'Swap the front digraph for cutting up veggies: chop.',
+        clue: 'Swap the front digraph for cutting up vegetables: chop.',
         before: '',
         swapTarget: 'ch',
         after: 'op',
@@ -310,7 +316,7 @@ export const WORD_CHAINS: WordChainPack[] = [
   },
   {
     id: 'chain-oa',
-    title: 'Floating Boat Chain (oa)',
+    title: 'Long "oa" Vowel Chain',
     focusLabel: 'oa',
     startWord: 'boat',
     startEmoji: '⛵',
@@ -336,7 +342,7 @@ export const WORD_CHAINS: WordChainPack[] = [
       {
         word: 'float',
         emoji: '🎈',
-        clue: 'Swap the start for a blend meaning to drift in air or water: float.',
+        clue: 'Swap the start for a blend meaning to drift on water: float.',
         before: '',
         swapTarget: 'fl',
         after: 'oat',
@@ -345,7 +351,7 @@ export const WORD_CHAINS: WordChainPack[] = [
       {
         word: 'toast',
         emoji: '🍞',
-        clue: 'Start with "t" and add "s" before "t" for warm crunchy toast!',
+        clue: 'Put the "oa" vowel team in the middle for warm crunchy toast!',
         before: 't',
         swapTarget: 'oa',
         after: 'st',
@@ -368,8 +374,8 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 's', isHeart: false },
       { text: 'e', isHeart: true },
     ],
-    heartTip: 'Remember "Big Elephants Can Always Understand Small Elephants" — the "au" and quiet "e" are the Heart Parts!',
-    sentence: 'Zoey beamed because she cracked the tricky word!',
+    heartTip: 'Nessy-style mnemonic: "Big Elephants Can Always Understand Small Elephants" — remember "au" and quiet "e"!',
+    sentence: 'She felt proud because she mastered a brand-new spelling rule.',
     distractorHeartParts: ['o', 'aw'],
   },
   {
@@ -383,8 +389,8 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 'n', isHeart: false },
       { text: 'd', isHeart: false },
     ],
-    heartTip: 'A good friend stays with you to the "end" — remember the "ie" Heart Part in the middle!',
-    sentence: 'Zoey is a cheerful, supportive friend to everyone.',
+    heartTip: 'A good friend stays with you right to the "end" — remember the "ie" Heart Part in the middle!',
+    sentence: 'A kind friend always shares and listens well.',
     distractorHeartParts: ['e', 'ei'],
   },
   {
@@ -397,8 +403,8 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 'p', isHeart: false },
       { text: 'le', isHeart: false },
     ],
-    heartTip: 'The "eo" chunk in the middle says "ee" — tuck "eo" in your heart!',
-    sentence: 'Thousands of people waved lightsticks at the concert.',
+    heartTip: 'The "eo" chunk in the middle says "ee" — picture "People Eat Oranges, People Love Eggs"!',
+    sentence: 'Many people visited the bookshop on Saturday morning.',
     distractorHeartParts: ['ee', 'ea'],
   },
   {
@@ -410,8 +416,8 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 'ough', isHeart: true },
       { text: 't', isHeart: false },
     ],
-    heartTip: 'The sneaky four-letter "ough" Heart Part makes an "or" sound in thought.',
-    sentence: 'Zoey thought of a hilarious new rap lyric.',
+    heartTip: 'The four-letter "ough" Heart Part makes an "or" sound in thought.',
+    sentence: 'She thought of a clever solution to the puzzle.',
     distractorHeartParts: ['or', 'aw'],
   },
   {
@@ -423,8 +429,8 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 'r', isHeart: false },
       { text: 'ough', isHeart: true },
     ],
-    heartTip: 'Here the "ough" Heart Part sounds like "oo" as you zoom through!',
-    sentence: 'Derpy Tiger bounced right through the backstage curtain.',
+    heartTip: 'Here the "ough" Heart Part sounds like "oo" as you walk right through!',
+    sentence: 'We walked through the sunny botanical gardens together.',
     distractorHeartParts: ['oo', 'ew'],
   },
   {
@@ -439,8 +445,8 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 'v', isHeart: false },
       { text: 'e', isHeart: false },
     ],
-    heartTip: 'Spot the "ie" Heart Part in believe — i before e makes a long "ee" sound!',
-    sentence: 'I believe in my creative, brilliant brain!',
+    heartTip: 'Never believe a "lie" — spot l-i-e tucked right inside believe!',
+    sentence: 'I believe in my creative, capable brain.',
     distractorHeartParts: ['ei', 'ea'],
   },
   {
@@ -453,7 +459,7 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 'land', isHeart: false },
     ],
     heartTip: 'An island IS LAND surrounded by water — that quiet "s" is the Heart Part!',
-    sentence: 'HUNTR/X played a sunny summer show on Jeju Island.',
+    sentence: 'We took the ferry across to a quiet green island.',
     distractorHeartParts: ['z', 'c'],
   },
   {
@@ -467,21 +473,21 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 'our', isHeart: true },
       { text: 'ite', isHeart: false },
     ],
-    heartTip: 'In British English, "our" sits right in the middle of favourite — remember OUR favourite!',
-    sentence: 'Zoey is our favourite K-Pop Demon Hunter!',
+    heartTip: 'In British English, "our" sits right in the middle — remember OUR favourite!',
+    sentence: 'Reading together before bed is our favourite routine.',
     distractorHeartParts: ['or', 'er'],
   },
   {
     id: 'laugh',
     word: 'laugh',
-    emoji: '😂',
+    emoji: '😊',
     parts: [
       { text: 'l', isHeart: false },
       { text: 'au', isHeart: true },
       { text: 'gh', isHeart: true },
     ],
-    heartTip: 'Both "au" and "gh" (sounding like "f") are silly Heart Parts in laugh!',
-    sentence: 'Derpy Tiger’s goofy dance made everyone laugh out loud.',
+    heartTip: 'Laughing Aunties Usually Giggle Happily — l-a-u-g-h!',
+    sentence: 'The silly joke made everyone laugh around the dinner table.',
     distractorHeartParts: ['ar', 'af'],
   },
   {
@@ -495,7 +501,50 @@ export const HEART_WORDS: HeartWordEntry[] = [
       { text: 'cial', isHeart: true },
     ],
     heartTip: 'The ending chunk "cial" sounds like "shul" — keep "cial" as your Heart Part!',
-    sentence: 'Every member of HUNTR/X has a special stage talent.',
+    sentence: 'She saved her pocket money for a special treat with Daddy.',
     distractorHeartParts: ['shul', 'sial'],
+  },
+];
+
+export const SENTENCE_BUILDERS: SentenceBuilderItem[] = [
+  {
+    id: 'sb-1',
+    focusSkill: 'Conjunction: because',
+    emoji: '☂️',
+    hint: 'Start with Who (We) + Action (carried umbrellas) + Conjunction (because) + Reason!',
+    chunks: ['We', 'carried umbrellas', 'because', 'the dark clouds', 'looked rainy.'],
+    fullSentence: 'We carried umbrellas because the dark clouds looked rainy.',
+  },
+  {
+    id: 'sb-2',
+    focusSkill: 'Conjunction: while',
+    emoji: '🦔',
+    hint: 'Start with Who (The hedgehog) + Action (drank water) + while + what we did!',
+    chunks: ['The hedgehog', 'drank water', 'while', 'we watched quietly', 'from the window.'],
+    fullSentence: 'The hedgehog drank water while we watched quietly from the window.',
+  },
+  {
+    id: 'sb-3',
+    focusSkill: 'Time Starter + Comma',
+    emoji: '🏖️',
+    hint: 'Start with When (After lunch,) + Who (we) + Action (searched for fossils) + Where!',
+    chunks: ['After lunch,', 'we', 'searched for fossils', 'along the rocky', 'Dorset coast.'],
+    fullSentence: 'After lunch, we searched for fossils along the rocky Dorset coast.',
+  },
+  {
+    id: 'sb-4',
+    focusSkill: 'Conjunction: until',
+    emoji: '🧁',
+    hint: 'Start with Who (Maya) + Action (stirred the mixture) + until + how it looked!',
+    chunks: ['Maya', 'stirred the mixture', 'until', 'the cake batter', 'was smooth.'],
+    fullSentence: 'Maya stirred the mixture until the cake batter was smooth.',
+  },
+  {
+    id: 'sb-5',
+    focusSkill: 'Conjunction: although',
+    emoji: '🌟',
+    hint: 'Start with Although + first idea (the word looked long,) + second idea!',
+    chunks: ['Although', 'the word looked long,', 'she sliced', 'the syllables', 'with ease.'],
+    fullSentence: 'Although the word looked long, she sliced the syllables with ease.',
   },
 ];

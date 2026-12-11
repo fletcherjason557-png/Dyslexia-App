@@ -1,90 +1,64 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BUILTIN_PHONICS_SETS,
+  PhonicsSet,
   WordEntry,
   buildCustomWordEntry,
 } from './utils/phonics';
 import {
-  SQUISHY_COLLECTION,
-  SquishyFinish,
-  SquishyToy,
-  pickNextMysterySquishy,
-} from './utils/squishies';
-import {
   AppProgress,
+  BuilderMode,
   PaperTint,
-  ParentMilestoneGoal,
   VoiceChoice,
   loadProgress,
-  refreshDailyQuestsIfNeeded,
   saveProgress,
 } from './utils/storage';
+import {
+  RewardSettings,
+  creditLearningReward,
+  creditParentBonus,
+  formatPounds,
+  formatTodayLabel,
+  withdrawPocketMoney,
+} from './utils/wallet';
 import { setPreferredSpeed, setPreferredVoice, stopSpeaking } from './utils/speech';
-import { stopAllCalmLoops } from './utils/sound';
-import { SavedUserStory } from './utils/stories';
+import { playSparkleChime } from './utils/sound';
+import { SavedWritingPiece } from './utils/stories';
 import { SuperpowerToolbar } from './components/SuperpowerToolbar';
 import { ReadingRuler } from './components/ReadingRuler';
 import { HomeScreen } from './components/HomeScreen';
 import { PatternLab } from './components/PatternLab';
-import { ArcadeGameTab, WordArcade } from './components/WordArcade';
+import { WordArcade, WordSkillTab } from './components/WordArcade';
 import { StoryLounge } from './components/StoryLounge';
 import { MagicScribeStudio } from './components/MagicScribeStudio';
-import { ShelfTab, SquishyShelf } from './components/SquishyShelf';
-import { CalmCorner } from './components/CalmCorner';
-import { RewardScreen } from './components/RewardScreen';
+import { PocketMoneyWallet } from './components/PocketMoneyWallet';
+import { RewardEarnedModal } from './components/RewardEarnedModal';
+import { PlacementCheckModal } from './components/PlacementCheckModal';
 import { ParentZoneModal } from './components/ParentZoneModal';
-import { SessionCapModal } from './components/SessionCapModal';
 
 type AppScreen =
   | 'home'
   | 'pattern_lab'
-  | 'word_arcade'
-  | 'story_lounge'
-  | 'magic_scribe'
-  | 'shelf'
-  | 'calm'
-  | 'reward';
-
-const SESSION_CAP_SECONDS = 600; // 10 minutes ("Little & Often")
-
-function formatTodayLabel(): string {
-  return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
+  | 'word_skills'
+  | 'reading_room'
+  | 'writing_studio'
+  | 'wallet';
 
 export default function App() {
   const [progress, setProgress] = useState<AppProgress>(() => loadProgress());
-  const [screen, setScreen] = useState<AppScreen>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '1') {
-        return 'pattern_lab';
-      }
-    }
-    return 'home';
-  });
+  const [screen, setScreen] = useState<AppScreen>('home');
   const [roundId, setRoundId] = useState(1);
-  const [arcadeTab, setArcadeTab] = useState<ArcadeGameTab>('syllables');
-  const [shelfInitialTab, setShelfInitialTab] = useState<ShelfTab>('collection');
+  const [wordSkillTab, setWordSkillTab] = useState<WordSkillTab>('syllables');
   const [parentZoneOpen, setParentZoneOpen] = useState(false);
+  const [placementOpen, setPlacementOpen] = useState(false);
 
-  // Silent background 10-minute session timer (never displayed as a countdown)
-  const [activeSeconds, setActiveSeconds] = useState(0);
-  const [sessionCapOpen, setSessionCapOpen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return new URLSearchParams(window.location.search).get('sessioncap') === '1';
-    }
-    return false;
-  });
-
-  const [rewardState, setRewardState] = useState<{
-    squishy: SquishyToy;
-    isNewUnlock: boolean;
-    finishAwarded: SquishyFinish;
-    isFinishUpgrade: boolean;
-    starsEarned: number;
-    practicedWords: string[];
-    headline: string;
+  const [rewardModalData, setRewardModalData] = useState<{
+    minutesCompleted: number;
+    rewardPence: number;
+    newBalancePence: number;
   } | null>(null);
+
+  const prevCompletedSessionsRef = useRef(progress.completedTenMinSessions);
 
   useEffect(() => {
     saveProgress(progress);
@@ -98,44 +72,99 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [screen]);
 
-  // Silent background timer during active literacy modes
+  // Trigger celebratory modal strictly once whenever a 10-min reward session completes
   useEffect(() => {
-    const isPracticeScreen =
-      screen === 'pattern_lab' ||
-      screen === 'word_arcade' ||
-      screen === 'story_lounge' ||
-      screen === 'magic_scribe';
-    if (!isPracticeScreen || sessionCapOpen || parentZoneOpen) return;
+    if (progress.completedTenMinSessions > prevCompletedSessionsRef.current) {
+      prevCompletedSessionsRef.current = progress.completedTenMinSessions;
+      playSparkleChime(progress.muted);
+      setRewardModalData({
+        minutesCompleted: progress.rewardSettings.minutesPerReward,
+        rewardPence: progress.rewardSettings.rewardPence,
+        newBalancePence: progress.wallet.balancePence,
+      });
+    } else {
+      prevCompletedSessionsRef.current = progress.completedTenMinSessions;
+    }
+  }, [
+    progress.completedTenMinSessions,
+    progress.muted,
+    progress.rewardSettings.minutesPerReward,
+    progress.rewardSettings.rewardPence,
+    progress.wallet.balancePence,
+  ]);
+
+  const isLearningMode =
+    screen === 'pattern_lab' ||
+    screen === 'word_skills' ||
+    screen === 'reading_room' ||
+    screen === 'writing_studio' ||
+    placementOpen;
+
+  const isTimerRunning = isLearningMode && !parentZoneOpen && !rewardModalData;
+
+  // Persistent active learning timer — counts only genuine time on literacy activities
+  useEffect(() => {
+    if (!isTimerRunning) return;
 
     const interval = window.setInterval(() => {
-      setActiveSeconds((prev) => {
-        const next = prev + 1;
-        if (next >= SESSION_CAP_SECONDS) {
-          setSessionCapOpen(true);
-          return 0;
+      if (typeof document !== 'undefined' && document.hidden) return;
+
+      setProgress((prev) => {
+        const targetSeconds = Math.max(60, prev.rewardSettings.minutesPerReward * 60);
+        const nextActive = prev.activeSessionSeconds + 1;
+        const nextTotal = prev.totalActiveSeconds + 1;
+
+        if (nextActive >= targetSeconds) {
+          const updatedWallet = creditLearningReward(
+            prev.wallet,
+            prev.rewardSettings.rewardPence,
+            `Earned for ${prev.rewardSettings.minutesPerReward} minutes of focused reading & spelling`
+          );
+          return {
+            ...prev,
+            activeSessionSeconds: 0,
+            totalActiveSeconds: nextTotal,
+            completedTenMinSessions: prev.completedTenMinSessions + 1,
+            wallet: updatedWallet,
+            effortLog: [
+              {
+                id: `log-reward-${Date.now()}`,
+                dateLabel: formatTodayLabel(),
+                summary: `Earned ${formatPounds(prev.rewardSettings.rewardPence)} for ${prev.rewardSettings.minutesPerReward} minutes of learning`,
+              },
+              ...prev.effortLog,
+            ].slice(0, 25),
+          };
         }
-        return next;
+
+        return {
+          ...prev,
+          activeSessionSeconds: nextActive,
+          totalActiveSeconds: nextTotal,
+        };
       });
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [screen, sessionCapOpen, parentZoneOpen]);
+  }, [isTimerRunning]);
 
   const activeWordConfig = useMemo<{
     label: string;
     patternLabel: string;
     entries: WordEntry[];
+    setObj?: PhonicsSet;
   }>(() => {
     if (progress.activeSetId === 'custom' && progress.customWords.length >= 3) {
       const groupNote = progress.customGroupPattern
         ? ` (${progress.customGroupPattern} group)`
         : '';
       return {
-        label: `Custom Weekly Words${groupNote}`,
+        label: `Weekly School Words${groupNote}`,
         patternLabel: progress.customGroupPattern || 'custom',
         entries: progress.customWords.map((w) =>
           buildCustomWordEntry(w, progress.customGroupPattern)
         ),
+        setObj: undefined,
       };
     }
     const found =
@@ -144,6 +173,7 @@ export default function App() {
       label: found.name,
       patternLabel: found.patternLabel,
       entries: found.words,
+      setObj: found,
     };
   }, [progress.activeSetId, progress.customWords, progress.customGroupPattern]);
 
@@ -166,151 +196,54 @@ export default function App() {
     }));
   };
 
-  const handleToggleBuilderMode = () => {
-    setProgress((prev) => ({
-      ...prev,
-      builderMode: prev.builderMode === 'chunks' ? 'letters' : 'chunks',
-    }));
+  const handleChangeBuilderMode = (mode: BuilderMode) => {
+    setProgress((prev) => ({ ...prev, builderMode: mode }));
   };
 
   const handleBackHome = () => {
     stopSpeaking();
-    stopAllCalmLoops();
     setScreen('home');
   };
 
   const handleStartPatternLab = () => {
     stopSpeaking();
-    stopAllCalmLoops();
     setRoundId((r) => r + 1);
     setScreen('pattern_lab');
   };
 
-  const handleOpenWordArcade = (tab: ArcadeGameTab = 'syllables') => {
+  const handleSelectSetAndStart = (setId: string) => {
     stopSpeaking();
-    stopAllCalmLoops();
-    setArcadeTab(tab);
+    setProgress((prev) => ({ ...prev, activeSetId: setId }));
     setRoundId((r) => r + 1);
-    setScreen('word_arcade');
+    setScreen('pattern_lab');
   };
 
-  const handleOpenShelf = (openBoutique: boolean = false) => {
+  const handleOpenWordSkills = (tab: WordSkillTab = 'syllables') => {
     stopSpeaking();
-    stopAllCalmLoops();
-    setShelfInitialTab(openBoutique ? 'boutique' : 'collection');
-    setScreen('shelf');
+    setWordSkillTab(tab);
+    setRoundId((r) => r + 1);
+    setScreen('word_skills');
   };
 
-  const awardMysterySquishy = (
-    practicedWords: string[],
-    headline: string,
-    logSummary: string,
-    bonusStars: number = 15
-  ) => {
+  const handleOpenReadingRoom = () => {
     stopSpeaking();
-    stopAllCalmLoops();
-    const { squishy, isNewUnlock, finishAwarded, isFinishUpgrade } = pickNextMysterySquishy(
-      progress.unlockedSquishies,
-      Math.random,
-      progress.squishyFinishes
-    );
-    const totalStarsAwarded = isNewUnlock || isFinishUpgrade ? bonusStars : bonusStars + 10;
-
-    setProgress((prev) => {
-      const currentBuddyPoints = prev.buddyFriendship[prev.activeBuddyId] ?? 0;
-      const existingFinish = prev.squishyFinishes[squishy.id] ?? 'classic';
-      const upgradedFinish =
-        isNewUnlock || isFinishUpgrade ? finishAwarded : existingFinish;
-
-      return {
-        ...prev,
-        unlockedSquishies:
-          isNewUnlock && !prev.unlockedSquishies.includes(squishy.id)
-            ? [...prev.unlockedSquishies, squishy.id]
-            : prev.unlockedSquishies,
-        squishyFinishes: {
-          ...prev.squishyFinishes,
-          [squishy.id]: upgradedFinish,
-        },
-        squishyStars: prev.squishyStars + totalStarsAwarded,
-        buddyFriendship: {
-          ...prev.buddyFriendship,
-          [prev.activeBuddyId]: currentBuddyPoints + 2,
-        },
-        effortLog: [
-          {
-            id: `log-${Date.now()}`,
-            dateLabel: formatTodayLabel(),
-            summary: logSummary,
-          },
-          ...prev.effortLog,
-        ].slice(0, 20),
-      };
-    });
-
-    setRewardState({
-      squishy,
-      isNewUnlock,
-      finishAwarded,
-      isFinishUpgrade,
-      starsEarned: totalStarsAwarded,
-      practicedWords,
-      headline,
-    });
-    setScreen('reward');
+    setScreen('reading_room');
   };
 
-  const handlePatternLabComplete = (practicedWords: string[]) => {
-    awardMysterySquishy(
-      practicedWords,
-      'You finished all 5 Pattern Lab words!',
-      `Completed 5-word Pattern Lab (${activeWordConfig.label})`,
-      15
-    );
+  const handleOpenWritingStudio = () => {
+    stopSpeaking();
+    setScreen('writing_studio');
   };
 
-  const handleStoryFinished = (storyTitle: string) => {
-    setProgress((prev) => {
-      const daily = refreshDailyQuestsIfNeeded(prev.dailyQuests);
-      return {
-        ...prev,
-        dailyQuests: {
-          ...daily,
-          storiesDone: daily.storiesDone + 1,
-        },
-      };
-    });
-    awardMysterySquishy(
-      activeWordConfig.entries.map((w) => w.word),
-      `Awesome reading on "${storyTitle}"!`,
-      `Enjoyed Story Lounge: "${storyTitle}"`,
-      15
-    );
+  const handleOpenWallet = () => {
+    stopSpeaking();
+    setScreen('wallet');
   };
 
-  const handleCollectSessionCapBox = () => {
-    setSessionCapOpen(false);
-    setActiveSeconds(0);
-    setProgress((prev) => ({
-      ...prev,
-      completedSessions: prev.completedSessions + 1,
-    }));
-    awardMysterySquishy(
-      activeWordConfig.entries.map((w) => w.word),
-      'Amazing 10-minute session! Time to celebrate!',
-      'Completed a calm 10-minute "Little & Often" session',
-      25
-    );
-  };
-
-  const handleWordPracticed = (
-    word: string,
-    stats: { wobbles: number; hintsUsed: number }
-  ) => {
+  const handleWordPracticed = (word: string, stats: { wobbles: number; hintsUsed: number }) => {
     const key = word.toLowerCase();
     const isClean = stats.wobbles === 0 && stats.hintsUsed === 0;
     setProgress((prev) => {
-      const daily = refreshDailyQuestsIfNeeded(prev.dailyQuests);
       const prevRec = prev.wordMastery[key] ?? {
         attempts: 0,
         cleanRuns: 0,
@@ -318,20 +251,9 @@ export default function App() {
         wobbles: 0,
         lastPracticedAt: formatTodayLabel(),
       };
-      const buddyPoints = prev.buddyFriendship[prev.activeBuddyId] ?? 0;
-
       return {
         ...prev,
         wordsPracticed: prev.wordsPracticed + 1,
-        squishyStars: prev.squishyStars + 5,
-        buddyFriendship: {
-          ...prev.buddyFriendship,
-          [prev.activeBuddyId]: buddyPoints + 1,
-        },
-        dailyQuests: {
-          ...daily,
-          wordsBuilt: daily.wordsBuilt + 1,
-        },
         wordMastery: {
           ...prev.wordMastery,
           [key]: {
@@ -346,104 +268,158 @@ export default function App() {
     });
   };
 
-  const handleEarnArcadeReward = ({
-    stars,
-    game,
-    word,
-  }: {
-    stars: number;
-    game: ArcadeGameTab;
-    word: string;
-  }) => {
+  const handleLessonComplete = (practicedWords: string[]) => {
     setProgress((prev) => {
-      const daily = refreshDailyQuestsIfNeeded(prev.dailyQuests);
-      const buddyPoints = prev.buddyFriendship[prev.activeBuddyId] ?? 0;
-      return {
-        ...prev,
-        squishyStars: prev.squishyStars + stars,
-        buddyFriendship: {
-          ...prev.buddyFriendship,
-          [prev.activeBuddyId]: buddyPoints + 1,
-        },
-        dailyQuests: {
-          ...daily,
-          arcadeDone: daily.arcadeDone + 1,
-        },
-        masteredHeartWords:
-          game === 'hearts' && !prev.masteredHeartWords.includes(word)
-            ? [...prev.masteredHeartWords, word]
-            : prev.masteredHeartWords,
-        masteredSyllableWords:
-          game === 'syllables' && !prev.masteredSyllableWords.includes(word)
-            ? [...prev.masteredSyllableWords, word]
-            : prev.masteredSyllableWords,
-      };
-    });
-  };
+      const nextCompleted =
+        prev.activeSetId !== 'custom' && !prev.completedSetIds.includes(prev.activeSetId)
+          ? [...prev.completedSetIds, prev.activeSetId]
+          : prev.completedSetIds;
 
-  const handleSaveMagicScribeStory = (newStory: SavedUserStory) => {
-    setProgress((prev) => {
-      const daily = refreshDailyQuestsIfNeeded(prev.dailyQuests);
-      const buddyPoints = prev.buddyFriendship[prev.activeBuddyId] ?? 0;
       return {
         ...prev,
-        storiesCreated: prev.storiesCreated + 1,
-        squishyStars: prev.squishyStars + 15,
-        buddyFriendship: {
-          ...prev.buddyFriendship,
-          [prev.activeBuddyId]: buddyPoints + 2,
-        },
-        dailyQuests: {
-          ...daily,
-          storiesDone: daily.storiesDone + 1,
-        },
-        savedStories: [newStory, ...prev.savedStories],
+        completedSetIds: nextCompleted,
         effortLog: [
           {
-            id: `log-${Date.now()}`,
+            id: `log-lesson-${Date.now()}`,
             dateLabel: formatTodayLabel(),
-            summary: `Created Lyric Studio story: "${newStory.title}"`,
+            summary: `Completed spelling lesson (${activeWordConfig.label}: ${practicedWords.join(', ')})`,
           },
           ...prev.effortLog,
-        ].slice(0, 20),
+        ].slice(0, 25),
       };
     });
   };
 
-  const handleClaimDailyQuest = (questId: string, rewardStars: number) => {
+  const handleRecordSkillWin = ({ game, item }: { game: WordSkillTab; item: string }) => {
+    setProgress((prev) => ({
+      ...prev,
+      masteredHeartWords:
+        game === 'hearts' && !prev.masteredHeartWords.includes(item)
+          ? [...prev.masteredHeartWords, item]
+          : prev.masteredHeartWords,
+      masteredSyllableWords:
+        game === 'syllables' && !prev.masteredSyllableWords.includes(item)
+          ? [...prev.masteredSyllableWords, item]
+          : prev.masteredSyllableWords,
+      completedSentences:
+        game === 'sentences' && !prev.completedSentences.includes(item)
+          ? [...prev.completedSentences, item]
+          : prev.completedSentences,
+    }));
+  };
+
+  const handlePassageCompleted = (title: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      storiesRead: prev.storiesRead + 1,
+      effortLog: [
+        {
+          id: `log-read-${Date.now()}`,
+          dateLabel: formatTodayLabel(),
+          summary: `Read decodable passage: "${title}"`,
+        },
+        ...prev.effortLog,
+      ].slice(0, 25),
+    }));
+  };
+
+  const handleSaveWriting = (piece: SavedWritingPiece) => {
+    setProgress((prev) => ({
+      ...prev,
+      writingsCreated: prev.writingsCreated + 1,
+      savedWritings: [piece, ...prev.savedWritings],
+      effortLog: [
+        {
+          id: `log-write-${Date.now()}`,
+          dateLabel: formatTodayLabel(),
+          summary: `Wrote piece: "${piece.title}"`,
+        },
+        ...prev.effortLog,
+      ].slice(0, 25),
+    }));
+  };
+
+  const handleWithdraw = (amountPence: number, note: string) => {
     setProgress((prev) => {
-      const daily = refreshDailyQuestsIfNeeded(prev.dailyQuests);
-      if (daily.claimedQuestIds.includes(questId)) return prev;
+      const result = withdrawPocketMoney(prev.wallet, amountPence, note);
+      if (!result.ok) return prev;
       return {
         ...prev,
-        squishyStars: prev.squishyStars + rewardStars,
-        gardenBlooms: prev.gardenBlooms + 1,
-        dailyQuests: {
-          ...daily,
-          claimedQuestIds: [...daily.claimedQuestIds, questId],
-        },
+        wallet: result.wallet,
+        effortLog: [
+          {
+            id: `log-withdraw-${Date.now()}`,
+            dateLabel: formatTodayLabel(),
+            summary: `Withdrew ${formatPounds(amountPence)} to spend with Daddy (${note})`,
+          },
+          ...prev.effortLog,
+        ].slice(0, 25),
       };
     });
+  };
+
+  const handleUpdateSavingsGoal = (name: string, goalPence: number) => {
+    setProgress((prev) => ({
+      ...prev,
+      wallet: {
+        ...prev.wallet,
+        savingsGoalName: name,
+        savingsGoalPence: Math.max(100, Math.round(goalPence)),
+      },
+    }));
+  };
+
+  const handleAddBonus = (amountPence: number, note: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      wallet: creditParentBonus(prev.wallet, amountPence, note),
+      effortLog: [
+        {
+          id: `log-bonus-${Date.now()}`,
+          dateLabel: formatTodayLabel(),
+          summary: `Daddy added ${formatPounds(amountPence)} bonus (${note})`,
+        },
+        ...prev.effortLog,
+      ].slice(0, 25),
+    }));
+  };
+
+  const handlePlacementComplete = (plan: {
+    startingSetId: string;
+    recommendedSetIds: string[];
+    solidSetIds: string[];
+  }) => {
+    setPlacementOpen(false);
+    setProgress((prev) => ({
+      ...prev,
+      placementCompleted: true,
+      activeSetId: plan.startingSetId,
+      recommendedSetIds: plan.recommendedSetIds,
+      effortLog: [
+        {
+          id: `log-placement-${Date.now()}`,
+          dateLabel: formatTodayLabel(),
+          summary: `Completed Skills Placement Check (starting at ${plan.startingSetId})`,
+        },
+        ...prev.effortLog,
+      ].slice(0, 25),
+    }));
+    setRoundId((r) => r + 1);
+    setScreen('pattern_lab');
   };
 
   const screenTitle: Record<AppScreen, string> = {
-    home: 'Honmoon Spell!',
-    pattern_lab: 'Pattern Rehearsal Lab',
-    word_arcade: 'Word Games Arcade',
-    story_lounge: 'Story Lounge',
-    magic_scribe: 'Zoey’s Lyric & Story Studio',
-    shelf: 'Idol Crew & Stage Boutique',
-    calm: 'Backstage Chill Lounge',
-    reward: 'Mystery Stage Box',
+    home: 'BrightPath Literacy',
+    pattern_lab: 'Structured Spelling Lesson',
+    word_skills: 'Word Skills & Grammar Lab',
+    reading_room: 'Decodable Reading Room',
+    writing_studio: 'Writing & Dictation Studio',
+    wallet: 'My Pocket Money Wallet',
   };
-
-  const buddyAccessoryId = progress.equippedAccessories[progress.activeBuddyId] ?? null;
-  const buddyFinish = progress.squishyFinishes[progress.activeBuddyId] ?? 'classic';
-  const buddyFriendshipPoints = progress.buddyFriendship[progress.activeBuddyId] ?? 0;
 
   return (
     <div
-      data-session-seconds={activeSeconds}
+      data-session-seconds={progress.activeSessionSeconds}
       className="min-h-screen bg-[var(--paper-bg)] text-[#2D2A3E] flex flex-col transition-colors duration-200"
     >
       <ReadingRuler
@@ -463,9 +439,13 @@ export default function App() {
           onToggleSpeed={handleToggleSpeed}
           muted={progress.muted}
           onToggleMute={toggleMute}
-          squishyStars={progress.squishyStars}
-          onOpenShop={() => handleOpenShelf(true)}
-          onOpenParentZone={screen === 'home' ? () => setParentZoneOpen(true) : undefined}
+          balancePence={progress.wallet.balancePence}
+          activeSessionSeconds={progress.activeSessionSeconds}
+          minutesPerReward={progress.rewardSettings.minutesPerReward}
+          rewardPence={progress.rewardSettings.rewardPence}
+          isTimerRunning={isTimerRunning}
+          onOpenWallet={handleOpenWallet}
+          onOpenParentZone={() => setParentZoneOpen(true)}
           title={screenTitle[screen]}
         />
 
@@ -473,219 +453,134 @@ export default function App() {
           {screen === 'home' && (
             <HomeScreen
               activeSetLabel={activeWordConfig.label}
+              activeSetObj={activeWordConfig.setObj}
               wordCount={activeWordConfig.entries.length}
-              unlockedCount={progress.unlockedSquishies.length}
-              totalSquishies={SQUISHY_COLLECTION.length}
-              storiesCount={progress.savedStories.length}
-              squishyStars={progress.squishyStars}
-              activeBuddyId={progress.activeBuddyId}
-              buddyFriendship={buddyFriendshipPoints}
-              equippedAccessories={progress.equippedAccessories}
-              squishyFinishes={progress.squishyFinishes}
-              dailyQuests={refreshDailyQuestsIfNeeded(progress.dailyQuests)}
-              gardenBlooms={progress.gardenBlooms}
-              completedSessions={progress.completedSessions}
-              parentGoal={progress.parentGoal}
+              placementCompleted={progress.placementCompleted}
+              completedSetIds={progress.completedSetIds}
+              storiesRead={progress.storiesRead}
+              writingsCount={progress.savedWritings.length}
+              activeSessionSeconds={progress.activeSessionSeconds}
+              wallet={progress.wallet}
+              rewardSettings={progress.rewardSettings}
               muted={progress.muted}
-              onClaimDailyQuest={handleClaimDailyQuest}
+              onOpenPlacementCheck={() => {
+                stopSpeaking();
+                setPlacementOpen(true);
+              }}
               onStartPatternLab={handleStartPatternLab}
-              onOpenWordArcade={handleOpenWordArcade}
-              onOpenStoryLounge={() => {
-                stopSpeaking();
-                setScreen('story_lounge');
-              }}
-              onOpenMagicScribe={() => {
-                stopSpeaking();
-                setScreen('magic_scribe');
-              }}
-              onOpenShelf={handleOpenShelf}
-              onOpenCalmCorner={() => {
-                stopSpeaking();
-                setScreen('calm');
-              }}
+              onSelectSetAndStart={handleSelectSetAndStart}
+              onOpenWordSkills={handleOpenWordSkills}
+              onOpenReadingRoom={handleOpenReadingRoom}
+              onOpenWritingStudio={handleOpenWritingStudio}
+              onOpenWallet={handleOpenWallet}
             />
           )}
 
           {screen === 'pattern_lab' && (
             <PatternLab
-              key={`pattern-lab-${roundId}`}
+              key={`pattern-lab-${progress.activeSetId}-${roundId}`}
               words={activeWordConfig.entries}
               wordMastery={progress.wordMastery}
               setName={activeWordConfig.label}
+              activeSetObj={activeWordConfig.setObj}
               builderMode={progress.builderMode}
-              onToggleBuilderMode={handleToggleBuilderMode}
-              buddyId={progress.activeBuddyId}
-              buddyFriendship={buddyFriendshipPoints}
-              buddyAccessoryId={buddyAccessoryId}
-              buddyFinish={buddyFinish}
+              onChangeBuilderMode={handleChangeBuilderMode}
               muted={progress.muted}
               onWordPracticed={handleWordPracticed}
-              onRoundComplete={handlePatternLabComplete}
+              onLessonComplete={handleLessonComplete}
+              onGoToReading={handleOpenReadingRoom}
+              onPlayNextRound={handleStartPatternLab}
             />
           )}
 
-          {screen === 'word_arcade' && (
+          {screen === 'word_skills' && (
             <WordArcade
-              key={`word-arcade-${roundId}-${arcadeTab}`}
-              initialTab={arcadeTab}
-              buddyId={progress.activeBuddyId}
-              buddyFriendship={buddyFriendshipPoints}
-              buddyAccessoryId={buddyAccessoryId}
-              buddyFinish={buddyFinish}
+              key={`word-skills-${roundId}-${wordSkillTab}`}
+              initialTab={wordSkillTab}
               masteredHeartWords={progress.masteredHeartWords}
               masteredSyllableWords={progress.masteredSyllableWords}
+              completedSentences={progress.completedSentences}
               muted={progress.muted}
-              onEarnArcadeReward={handleEarnArcadeReward}
-              onFinishArcadeRound={(practicedWords, headline, summary) =>
-                awardMysterySquishy(practicedWords, headline, summary, 15)
-              }
+              onRecordSkillWin={handleRecordSkillWin}
             />
           )}
 
-          {screen === 'story_lounge' && (
+          {screen === 'reading_room' && (
             <StoryLounge
-              unlockedSquishyIds={progress.unlockedSquishies}
               activePracticeWords={activeWordConfig.entries.map((w) => w.word)}
               activeSetPatternLabel={activeWordConfig.patternLabel}
-              buddyId={progress.activeBuddyId}
-              buddyFriendship={buddyFriendshipPoints}
-              buddyAccessoryId={buddyAccessoryId}
-              buddyFinish={buddyFinish}
               muted={progress.muted}
-              onSparkBonus={() =>
-                setProgress((prev) => ({
-                  ...prev,
-                  squishyStars: prev.squishyStars + 10,
-                }))
-              }
-              onStoryFinished={handleStoryFinished}
+              onPassageCompleted={handlePassageCompleted}
             />
           )}
 
-          {screen === 'magic_scribe' && (
+          {screen === 'writing_studio' && (
             <MagicScribeStudio
-              unlockedSquishyIds={progress.unlockedSquishies}
-              equippedAccessories={progress.equippedAccessories}
-              savedStories={progress.savedStories}
+              savedWritings={progress.savedWritings}
               muted={progress.muted}
-              onSaveStory={handleSaveMagicScribeStory}
+              onSaveWriting={handleSaveWriting}
             />
           )}
 
-          {screen === 'shelf' && (
-            <SquishyShelf
-              key={`shelf-${shelfInitialTab}`}
-              initialTab={shelfInitialTab}
-              unlockedIds={progress.unlockedSquishies}
-              activeBuddyId={progress.activeBuddyId}
-              buddyFriendship={progress.buddyFriendship}
-              squishyFinishes={progress.squishyFinishes}
-              squishyStars={progress.squishyStars}
-              ownedAccessories={progress.ownedAccessories}
-              equippedAccessories={progress.equippedAccessories}
-              ownedShelfThemes={progress.ownedShelfThemes}
-              activeShelfTheme={progress.activeShelfTheme}
-              wordMastery={progress.wordMastery}
-              masteredHeartWords={progress.masteredHeartWords}
-              masteredSyllableWords={progress.masteredSyllableWords}
+          {screen === 'wallet' && (
+            <PocketMoneyWallet
+              wallet={progress.wallet}
+              rewardSettings={progress.rewardSettings}
+              activeSessionSeconds={progress.activeSessionSeconds}
+              completedTenMinSessions={progress.completedTenMinSessions}
               muted={progress.muted}
-              onSelectBuddy={(squishyId) =>
-                setProgress((prev) => ({ ...prev, activeBuddyId: squishyId }))
-              }
-              onBuyAccessory={(accessoryId, cost) =>
-                setProgress((prev) => {
-                  if (prev.ownedAccessories.includes(accessoryId) || prev.squishyStars < cost) {
-                    return prev;
-                  }
-                  return {
-                    ...prev,
-                    squishyStars: prev.squishyStars - cost,
-                    ownedAccessories: [...prev.ownedAccessories, accessoryId],
-                  };
-                })
-              }
-              onEquipAccessory={(squishyId, accessoryId) =>
-                setProgress((prev) => ({
-                  ...prev,
-                  equippedAccessories: {
-                    ...prev.equippedAccessories,
-                    [squishyId]: accessoryId,
-                  },
-                }))
-              }
-              onBuyTheme={(themeId, cost) =>
-                setProgress((prev) => {
-                  if (prev.ownedShelfThemes.includes(themeId) || prev.squishyStars < cost) {
-                    return prev;
-                  }
-                  return {
-                    ...prev,
-                    squishyStars: prev.squishyStars - cost,
-                    ownedShelfThemes: [...prev.ownedShelfThemes, themeId],
-                  };
-                })
-              }
-              onSelectTheme={(themeId) =>
-                setProgress((prev) => ({ ...prev, activeShelfTheme: themeId }))
-              }
-              onOpenCalmCorner={() => {
-                stopSpeaking();
-                setScreen('calm');
-              }}
-            />
-          )}
-
-          {screen === 'calm' && (
-            <CalmCorner
-              unlockedIds={progress.unlockedSquishies}
-              equippedAccessories={progress.equippedAccessories}
-              squishyFinishes={progress.squishyFinishes}
-              muted={progress.muted}
-              onUnmuteIfNeeded={() => {
-                if (progress.muted) toggleMute();
-              }}
-              onOpenShelf={() => handleOpenShelf(false)}
-            />
-          )}
-
-          {screen === 'reward' && rewardState && (
-            <RewardScreen
-              squishy={rewardState.squishy}
-              isNewUnlock={rewardState.isNewUnlock}
-              finishAwarded={rewardState.finishAwarded}
-              isFinishUpgrade={rewardState.isFinishUpgrade}
-              starsEarned={rewardState.starsEarned}
-              accessoryId={progress.equippedAccessories[rewardState.squishy.id]}
-              practicedWords={rewardState.practicedWords}
-              headline={rewardState.headline}
-              muted={progress.muted}
-              onPlayAgain={handleStartPatternLab}
-              onOpenShelf={() => handleOpenShelf(false)}
+              onWithdraw={handleWithdraw}
+              onUpdateSavingsGoal={handleUpdateSavingsGoal}
+              onStartLearning={handleStartPatternLab}
             />
           )}
         </main>
       </div>
 
-      <SessionCapModal
-        visible={sessionCapOpen}
-        onCollectMysteryBox={handleCollectSessionCapBox}
+      <RewardEarnedModal
+        visible={Boolean(rewardModalData)}
+        minutesCompleted={
+          rewardModalData?.minutesCompleted ?? progress.rewardSettings.minutesPerReward
+        }
+        rewardPence={rewardModalData?.rewardPence ?? progress.rewardSettings.rewardPence}
+        newBalancePence={rewardModalData?.newBalancePence ?? progress.wallet.balancePence}
+        onOpenWallet={() => {
+          setRewardModalData(null);
+          handleOpenWallet();
+        }}
+        onContinueLearning={() => {
+          setRewardModalData(null);
+        }}
+      />
+
+      <PlacementCheckModal
+        visible={placementOpen}
+        muted={progress.muted}
+        onComplete={handlePlacementComplete}
+        onClose={() => setPlacementOpen(false)}
       />
 
       {parentZoneOpen && (
         <ParentZoneModal
           activeSetId={progress.activeSetId}
+          placementCompleted={progress.placementCompleted}
+          recommendedSetIds={progress.recommendedSetIds}
+          completedSetIds={progress.completedSetIds}
           customWords={progress.customWords}
           customGroupPattern={progress.customGroupPattern}
           voiceName={progress.voiceName}
-          completedSessions={progress.completedSessions}
+          totalActiveSeconds={progress.totalActiveSeconds}
+          completedTenMinSessions={progress.completedTenMinSessions}
           wordsPracticed={progress.wordsPracticed}
-          storiesCreated={progress.storiesCreated}
-          unlockedSquishyCount={progress.unlockedSquishies.length}
+          storiesRead={progress.storiesRead}
+          writingsCreated={progress.writingsCreated}
           effortLog={progress.effortLog}
           wordMastery={progress.wordMastery}
           masteredHeartWords={progress.masteredHeartWords}
           masteredSyllableWords={progress.masteredSyllableWords}
-          parentGoal={progress.parentGoal}
+          completedSentences={progress.completedSentences}
+          wallet={progress.wallet}
+          rewardSettings={progress.rewardSettings}
           muted={progress.muted}
           onSelectBuiltinSet={(setId) =>
             setProgress((prev) => ({ ...prev, activeSetId: setId }))
@@ -698,9 +593,10 @@ export default function App() {
               customGroupPattern: groupPattern,
             }))
           }
-          onSaveParentGoal={(goal: ParentMilestoneGoal) =>
-            setProgress((prev) => ({ ...prev, parentGoal: goal }))
+          onUpdateRewardSettings={(settings: RewardSettings) =>
+            setProgress((prev) => ({ ...prev, rewardSettings: settings }))
           }
+          onAddBonus={handleAddBonus}
           onSelectVoice={(voice: VoiceChoice) => {
             setPreferredVoice(voice);
             setProgress((prev) => ({ ...prev, voiceName: voice }));
