@@ -1,4 +1,4 @@
-export type PhonicsStage = 'foundation' | 'year34';
+export type PhonicsStage = 'foundation' | 'core' | 'morphology';
 
 export interface WordEntry {
   word: string;
@@ -13,10 +13,20 @@ export interface WordEntry {
 
 export interface PhonicsSet {
   id: string;
+  levelNumber: number;
   name: string;
   patternLabel: string;
   stage: PhonicsStage;
   description: string;
+  /** Explicit Nessy-style Structured Literacy rule taught BEFORE practice */
+  ruleTitle: string;
+  ruleExplanation: string;
+  mnemonic: string;
+  exampleTransform?: {
+    before: string;
+    after: string;
+    note: string;
+  };
   words: WordEntry[];
 }
 
@@ -48,74 +58,320 @@ export interface WordMasteryRecord {
   lastPracticedAt: string;
 }
 
+export interface PlacementItem {
+  id: string;
+  setId: string;
+  levelNumber: number;
+  word: string;
+  before: string;
+  pattern: string;
+  after: string;
+  options: [string, string, string];
+  sentence: string;
+  emoji: string;
+}
+
 export const ROUND_SIZE = 5;
 
+/**
+ * Cumulative 12-level Structured Literacy sequence inspired by Orton-Gillingham & Nessy:
+ * Levels 1–4: Core Foundations (Digraphs, Magic-e, Long Vowel Teams, Bossy-R)
+ * Levels 5–10: Year 3/4 Spelling Rules & Silent Letters (ea, -ight, -tion, -ture, kn-, wr-/-mb)
+ * Levels 11–12: Morphology (Prefixes & Suffixes)
+ */
 export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
   {
-    id: 'ight',
-    name: '-ight Pattern',
-    patternLabel: '-ight',
-    stage: 'year34',
-    description: 'Long "i" sound spelt with the -ight team',
+    id: 'shch',
+    levelNumber: 1,
+    name: 'Digraphs sh, ch & ck',
+    patternLabel: 'sh/ch/ck',
+    stage: 'foundation',
+    description: 'Two-letter consonant teams that work together as one sound',
+    ruleTitle: 'Two Letters, One Crisp Sound (and the Short-Vowel ck Rule)',
+    ruleExplanation:
+      'When s+h or c+h stand side by side, they make one brand-new sound ("sh" or "ch"). And when you hear a /k/ sound right after a single short vowel (a, e, i, o, u), use the c+k team together!',
+    mnemonic: 'Short vowel protects the /k/ with two guards: c and k (ro-ck-et, po-ck-et)!',
+    exampleTransform: {
+      before: 's + h',
+      after: 'sh (splash)',
+      note: 'Two letters merge into one sound box.',
+    },
     words: [
       {
-        word: 'bright',
-        pattern: 'ight',
-        distractors: ['ite', 'ate'],
-        hint: 'Listen to the long "i" sound at the end of bright.',
-        emoji: '🌟',
-        sentence: 'The bright stage lights twinkled above the Seoul concert.',
-        chunks: ['b', 'r', 'ight'],
-        soundCue: 'i-g-h-t works as one team saying "igh-t" with quiet g and h.',
+        word: 'splash',
+        pattern: 'sh',
+        distractors: ['ch', 'th'],
+        hint: 'Splash ends with the quiet "sh" sound.',
+        emoji: '💦',
+        sentence: 'The duck made a big splash in the rain puddle.',
+        chunks: ['s', 'p', 'l', 'a', 'sh'],
+        soundCue: 's and h work together to make the quiet "sh" sound.',
       },
       {
-        word: 'night',
-        pattern: 'ight',
-        distractors: ['ite', 'igh'],
-        hint: 'Starts with "n" and ends with the four-letter -ight team.',
-        emoji: '🌙',
-        sentence: 'Owls love flying in the cosy night sky.',
-        chunks: ['n', 'ight'],
-        soundCue: 'Blend n plus the -ight team to make night.',
+        word: 'crunch',
+        pattern: 'ch',
+        distractors: ['sh', 'th'],
+        hint: 'Crunch finishes with the "ch" team.',
+        emoji: '🍎',
+        sentence: 'The crisp red apple made a loud crunch.',
+        chunks: ['c', 'r', 'u', 'n', 'ch'],
+        soundCue: 'c and h team up to say "ch" at the end.',
       },
       {
-        word: 'light',
-        pattern: 'ight',
-        distractors: ['ite', 'iet'],
-        hint: 'Just like bright and night, light uses -ight.',
-        emoji: '💡',
-        sentence: 'Switch on the warm fairy light to read your story.',
-        chunks: ['l', 'ight'],
-        soundCue: 'Blend l plus the -ight team to make light.',
+        word: 'shadow',
+        pattern: 'sh',
+        distractors: ['ch', 'zh'],
+        hint: 'Shadow starts with the soft "sh" team.',
+        emoji: '🔦',
+        sentence: 'We made rabbit shadow puppets on the bedroom wall.',
+        chunks: ['sh', 'a', 'd', 'ow'],
+        soundCue: 'Start with the "sh" team, then a-d-ow.',
       },
       {
-        word: 'sight',
-        pattern: 'ight',
-        distractors: ['ite', 'ait'],
-        hint: 'Sound out s-igh-t with the quiet "gh" letters.',
-        emoji: '👀',
-        sentence: 'A rainbow over the sea is a wonderful sight.',
-        chunks: ['s', 'ight'],
-        soundCue: 'Blend s plus the -ight team to make sight.',
+        word: 'rocket',
+        pattern: 'ck',
+        distractors: ['k', 'cc'],
+        hint: 'After short "o", use the "ck" team in rocket.',
+        emoji: '🚀',
+        sentence: 'The silver model rocket zoomed across the park.',
+        chunks: ['r', 'o', 'ck', 'e', 't'],
+        soundCue: 'c and k team up right after short o to say /k/.',
       },
       {
-        word: 'fright',
-        pattern: 'ight',
-        distractors: ['ite', 'oat'],
-        hint: 'Begins with "fr" and finishes with -ight.',
-        emoji: '👻',
-        sentence: 'The tiny squeaky frog gave the cat a funny fright.',
-        chunks: ['f', 'r', 'ight'],
-        soundCue: 'Blend f, r, and the -ight team to make fright.',
+        word: 'pocket',
+        pattern: 'ck',
+        distractors: ['k', 'cc'],
+        hint: 'Rhymes with rocket and uses the "ck" team after short "o".',
+        emoji: '🧥',
+        sentence: 'She kept a smooth pebble tucked in her coat pocket.',
+        chunks: ['p', 'o', 'ck', 'e', 't'],
+        soundCue: 'Blend p, short o, the ck team, and e-t.',
+      },
+    ],
+  },
+  {
+    id: 'magice',
+    levelNumber: 2,
+    name: 'Magic-e (-ake Family)',
+    patternLabel: '-ake',
+    stage: 'foundation',
+    description: 'Silent magic "e" hops over a consonant to make "a" say its name',
+    ruleTitle: 'The Magic-e Split Digraph Rule',
+    ruleExplanation:
+      'A silent "e" at the end of a word is super helpful: it stays quiet itself, reaches back over one consonant, and makes the vowel say its long alphabet name (a says "ay"!).',
+    mnemonic: 'Silent e gives its magic to the vowel: bak → bake, snak → snake!',
+    exampleTransform: {
+      before: 'cap',
+      after: 'cape',
+      note: 'Adding silent e flips short "a" into long "ay"!',
+    },
+    words: [
+      {
+        word: 'snake',
+        pattern: 'ake',
+        distractors: ['ak', 'aik'],
+        hint: 'Silent magic "e" at the end makes the long "a" in snake.',
+        emoji: '🐍',
+        sentence: 'A harmless grass snake slithered beside the garden pond.',
+        chunks: ['s', 'n', 'ake'],
+        soundCue: 'a-k-e works as one magic-e family saying "ayk".',
+      },
+      {
+        word: 'flake',
+        pattern: 'ake',
+        distractors: ['ak', 'ayk'],
+        hint: 'Starts with "fl" and finishes with the -ake team.',
+        emoji: '❄️',
+        sentence: 'A delicate snow flake landed gently on her mitten.',
+        chunks: ['f', 'l', 'ake'],
+        soundCue: 'Blend f, l, and the magic-e -ake chunk.',
+      },
+      {
+        word: 'shake',
+        pattern: 'ake',
+        distractors: ['ak', 'aik'],
+        hint: 'Starts with "sh" and ends with -ake.',
+        emoji: '🥤',
+        sentence: 'Give the strawberry milk shake a good mix before drinking.',
+        chunks: ['sh', 'ake'],
+        soundCue: 'Blend the sh team with the -ake chunk.',
+      },
+      {
+        word: 'awake',
+        pattern: 'ake',
+        distractors: ['ak', 'aek'],
+        hint: 'Starts with "aw" and ends with the -ake family.',
+        emoji: '☀️',
+        sentence: 'The barn owl stayed wide awake under the silver moon.',
+        chunks: ['a', 'w', 'ake'],
+        soundCue: 'Blend a, w, and the -ake chunk.',
+      },
+      {
+        word: 'bake',
+        pattern: 'ake',
+        distractors: ['ak', 'aik'],
+        hint: 'Starts with "b" and finishes with -ake.',
+        emoji: '🧁',
+        sentence: 'Let us bake six lemon cupcakes this afternoon.',
+        chunks: ['b', 'ake'],
+        soundCue: 'Blend b with the magic-e -ake chunk.',
+      },
+    ],
+  },
+  {
+    id: 'oa',
+    levelNumber: 3,
+    name: 'oa Vowel Team',
+    patternLabel: 'oa',
+    stage: 'foundation',
+    description: 'The "oa" vowel team making a smooth long "o" sound in the middle of words',
+    ruleTitle: 'The "oa" Vowel Team (Middle-of-Word Long O)',
+    ruleExplanation:
+      'When you hear a long "o" sound tucked in the middle of a short word (like boat, float, toast), it is very often spelt with the vowel team "oa".',
+    mnemonic: 'Picture a goat eating toast in a boat on the coast — all spelt with "oa"!',
+    exampleTransform: {
+      before: 'o + a',
+      after: 'oa (float)',
+      note: 'Two vowels stand together to make one smooth long "o".',
+    },
+    words: [
+      {
+        word: 'float',
+        pattern: 'oa',
+        distractors: ['ow', 'oe'],
+        hint: 'Float uses "oa" right in the middle.',
+        emoji: '🎈',
+        sentence: 'Wooden toy boats float smoothly across the stream.',
+        chunks: ['f', 'l', 'oa', 't'],
+        soundCue: 'o and a team up together to say long "o".',
+      },
+      {
+        word: 'toast',
+        pattern: 'oa',
+        distractors: ['ow', 'oe'],
+        hint: 'Warm toast has the "oa" team after "t".',
+        emoji: '🍞',
+        sentence: 'Crunchy toast with honey is delicious for breakfast.',
+        chunks: ['t', 'oa', 's', 't'],
+        soundCue: 'Blend t, the "oa" team, s, and t.',
+      },
+      {
+        word: 'coach',
+        pattern: 'oa',
+        distractors: ['ow', 'oo'],
+        hint: 'Uses "oa" before the "ch" team.',
+        emoji: '🚌',
+        sentence: 'Our class rode a bright blue coach to the museum.',
+        chunks: ['c', 'oa', 'ch'],
+        soundCue: 'Blend c, the "oa" team, and the "ch" team.',
+      },
+      {
+        word: 'cloak',
+        pattern: 'oa',
+        distractors: ['ow', 'oe'],
+        hint: 'Starts with "cl" and uses the "oa" team.',
+        emoji: '🧥',
+        sentence: 'The traveller wrapped a warm woollen cloak around his shoulders.',
+        chunks: ['c', 'l', 'oa', 'k'],
+        soundCue: 'Blend c, l, "oa", and k.',
+      },
+      {
+        word: 'coast',
+        pattern: 'oa',
+        distractors: ['ow', 'oo'],
+        hint: 'Rhymes with toast and uses "oa".',
+        emoji: '🏖️',
+        sentence: 'We searched for fossils along the rocky Dorset coast.',
+        chunks: ['c', 'oa', 's', 't'],
+        soundCue: 'Blend c, "oa", s, and t.',
+      },
+    ],
+  },
+  {
+    id: 'rcontrol',
+    levelNumber: 4,
+    name: 'Bossy-R (ar & or)',
+    patternLabel: 'ar/or',
+    stage: 'foundation',
+    description: 'Vowel + r teams where "r" changes the vowel sound completely',
+    ruleTitle: 'The Bossy-R Rule (ar and or)',
+    ruleExplanation:
+      'Whenever the letter "r" sits right behind a vowel, it becomes Bossy-R and takes charge of the sound: "a+r" says "ar" like in star, and "o+r" says "or" like in fork.',
+    mnemonic: 'Keep the vowel and Bossy-R locked in the same sound box: sp-ar-k, st-or-m!',
+    exampleTransform: {
+      before: 'cat → cart',
+      after: 'spot → sport',
+      note: 'Adding "r" transforms the short vowel into a Bossy-R team.',
+    },
+    words: [
+      {
+        word: 'spark',
+        pattern: 'ar',
+        distractors: ['er', 'or'],
+        hint: 'Hear the "ar" sound like in star inside spark.',
+        emoji: '✨',
+        sentence: 'A tiny orange spark floated up from the campfire.',
+        chunks: ['s', 'p', 'ar', 'k'],
+        soundCue: 'a and r work together to say "ar".',
+      },
+      {
+        word: 'charm',
+        pattern: 'ar',
+        distractors: ['er', 'or'],
+        hint: 'Starts with "ch" and uses the "ar" team.',
+        emoji: '🍀',
+        sentence: 'She clipped a lucky clover charm onto her backpack.',
+        chunks: ['ch', 'ar', 'm'],
+        soundCue: 'Blend ch, the "ar" team, and m.',
+      },
+      {
+        word: 'storm',
+        pattern: 'or',
+        distractors: ['ar', 'er'],
+        hint: 'Listen for the "or" team tucked after "st".',
+        emoji: '⛈️',
+        sentence: 'We listened to the rain storm from inside the cosy lounge.',
+        chunks: ['s', 't', 'or', 'm'],
+        soundCue: 'o and r work together to say "or".',
+      },
+      {
+        word: 'torch',
+        pattern: 'or',
+        distractors: ['ar', 'ur'],
+        hint: 'Starts with "t", uses "or", and finishes with "ch".',
+        emoji: '🔦',
+        sentence: 'Shine your pocket torch along the garden path.',
+        chunks: ['t', 'or', 'ch'],
+        soundCue: 'Blend t, the "or" team, and the "ch" team.',
+      },
+      {
+        word: 'garden',
+        pattern: 'ar',
+        distractors: ['er', 'or'],
+        hint: 'Gar-den begins with g + the "ar" team.',
+        emoji: '🌷',
+        sentence: 'A hedgehog waddled quietly across the back garden.',
+        chunks: ['g', 'ar', 'd', 'e', 'n'],
+        soundCue: 'Blend g, "ar", then d-e-n.',
       },
     ],
   },
   {
     id: 'ea',
+    levelNumber: 5,
     name: 'ea Vowel Team',
     patternLabel: 'ea',
-    stage: 'year34',
-    description: 'The friendly "ea" team making a long "ee" sound',
+    stage: 'core',
+    description: 'The "ea" vowel team making a long "ee" sound',
+    ruleTitle: 'The "ea" Vowel Team (Eat a Peach by the Sea)',
+    ruleExplanation:
+      'Both "ee" and "ea" can say long "ee", so grouping "ea" words together by meaning helps your brain store them cleanly! Many food, nature, and cosy words use "ea".',
+    mnemonic: 'Eat a clean peach leaf while you dream beside the steamy tea!',
+    exampleTransform: {
+      before: 'e + a',
+      after: 'ea (dream)',
+      note: 'Keep e and a glued together as one long "ee" sound.',
+    },
     words: [
       {
         word: 'dream',
@@ -123,7 +379,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['ee', 'ae'],
         hint: 'Think of "ea" like in tea and sea for dream.',
         emoji: '☁️',
-        sentence: 'She had a funny dream about flying doughnuts.',
+        sentence: 'She had a vivid dream about flying over snowy mountains.',
         chunks: ['d', 'r', 'ea', 'm'],
         soundCue: 'e and a team up together to say long "ee".',
       },
@@ -153,7 +409,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['ee', 'ie'],
         hint: 'Notice the "ea" team tucked right after "cl".',
         emoji: '🫧',
-        sentence: 'Zoey kept the backstage studio table sparkling clean.',
+        sentence: 'Warm soapy water left the kitchen table sparkling clean.',
         chunks: ['c', 'l', 'ea', 'n'],
         soundCue: 'Blend c, l, "ea", and n to make clean.',
       },
@@ -163,18 +419,97 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['ee', 'ei'],
         hint: 'Starts with "l", uses "ea", and ends with "f".',
         emoji: '🍃',
-        sentence: 'A green leaf floated gently down the stream.',
+        sentence: 'A green oak leaf floated gently down the stream.',
         chunks: ['l', 'ea', 'f'],
         soundCue: 'Blend l, "ea", and f to make leaf.',
       },
     ],
   },
   {
+    id: 'ight',
+    levelNumber: 6,
+    name: '-ight Spelling Team',
+    patternLabel: '-ight',
+    stage: 'core',
+    description: 'Long "i" sound before "t" spelt with quiet "gh"',
+    ruleTitle: 'The 4-Letter "-ight" Spelling Team',
+    ruleExplanation:
+      'Hundreds of years ago, people actually pronounced the "gh" sound in the back of their throat! Today "g" and "h" stay completely silent, leaving "i-g-h-t" as one handy rhyming family.',
+    mnemonic: 'I Go Home Tonight — i-g-h-t spells night, light, bright, sight, and fright!',
+    exampleTransform: {
+      before: 'n + ight',
+      after: 'night → bright',
+      note: 'Swap the front sound and keep the whole -ight team intact.',
+    },
+    words: [
+      {
+        word: 'bright',
+        pattern: 'ight',
+        distractors: ['ite', 'ate'],
+        hint: 'Listen to the long "i" sound at the end of bright.',
+        emoji: '🌟',
+        sentence: 'The bright silver moon shone clearly above the garden trees.',
+        chunks: ['b', 'r', 'ight'],
+        soundCue: 'i-g-h-t works as one team saying "igh-t" with quiet g and h.',
+      },
+      {
+        word: 'night',
+        pattern: 'ight',
+        distractors: ['ite', 'igh'],
+        hint: 'Starts with "n" and ends with the four-letter -ight team.',
+        emoji: '🌙',
+        sentence: 'Owls love gliding silently through the night sky.',
+        chunks: ['n', 'ight'],
+        soundCue: 'Blend n plus the -ight team to make night.',
+      },
+      {
+        word: 'light',
+        pattern: 'ight',
+        distractors: ['ite', 'iet'],
+        hint: 'Just like bright and night, light uses -ight.',
+        emoji: '💡',
+        sentence: 'Switch on the warm bedside light to read a chapter.',
+        chunks: ['l', 'ight'],
+        soundCue: 'Blend l plus the -ight team to make light.',
+      },
+      {
+        word: 'sight',
+        pattern: 'ight',
+        distractors: ['ite', 'ait'],
+        hint: 'Sound out s-igh-t with the quiet "gh" letters.',
+        emoji: '👀',
+        sentence: 'A rainbow over the hills is a wonderful sight.',
+        chunks: ['s', 'ight'],
+        soundCue: 'Blend s plus the -ight team to make sight.',
+      },
+      {
+        word: 'fright',
+        pattern: 'ight',
+        distractors: ['ite', 'oat'],
+        hint: 'Begins with "fr" and finishes with -ight.',
+        emoji: '😮',
+        sentence: 'The tiny leaping frog gave the cat a funny fright.',
+        chunks: ['f', 'r', 'ight'],
+        soundCue: 'Blend f, r, and the -ight team to make fright.',
+      },
+    ],
+  },
+  {
     id: 'tion',
+    levelNumber: 7,
     name: '-tion Endings',
     patternLabel: '-tion',
-    stage: 'year34',
-    description: 'Word endings that sound like "shun"',
+    stage: 'core',
+    description: 'Common noun ending that sounds like "shun"',
+    ruleTitle: 'The "-tion" Ending Rule (Sounds Like "Shun")',
+    ruleExplanation:
+      'Almost no English word is actually spelt "shun" at the end! When you hear "shun" at the end of a naming word (a noun like station or potion), the most common spelling team is t-i-o-n.',
+    mnemonic: 'Hear "shun" at the end? Snap on the 4-letter team: t-i-o-n!',
+    exampleTransform: {
+      before: 'act + ion',
+      after: 'action',
+      note: 'T-I-O-N works together as one neat ending block.',
+    },
     words: [
       {
         word: 'station',
@@ -182,7 +517,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['shun', 'sion'],
         hint: 'Train station ends with the -tion spelling team.',
         emoji: '🚂',
-        sentence: 'The marshmallow express pulled into the station.',
+        sentence: 'The morning express train pulled smoothly into the station.',
         chunks: ['s', 't', 'a', 'tion'],
         soundCue: 't-i-o-n works together at the end to say "shun".',
       },
@@ -192,7 +527,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['shun', 'cian'],
         hint: 'Starts with "ac" and finishes with -tion.',
         emoji: '🎬',
-        sentence: 'The director shouted lights, camera, action!',
+        sentence: 'The coach clapped her hands and everyone sprang into action.',
         chunks: ['a', 'c', 'tion'],
         soundCue: 'Blend a, c, and the -tion team saying "shun".',
       },
@@ -200,9 +535,9 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         word: 'potion',
         pattern: 'tion',
         distractors: ['sion', 'shun'],
-        hint: 'A bubbly magic potion ends with -tion.',
+        hint: 'A bubbly science potion ends with -tion.',
         emoji: '🧪',
-        sentence: 'She mixed a glittery rainbow potion in a teacup.',
+        sentence: 'We mixed a fizzy kitchen science potion with vinegar.',
         chunks: ['p', 'o', 'tion'],
         soundCue: 'Blend p, long o, and the -tion team saying "shun".',
       },
@@ -222,7 +557,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['sion', 'shon'],
         hint: 'Starts with "mo" and ends with -tion.',
         emoji: '🌊',
-        sentence: 'The gentle motion of the waves felt super calm.',
+        sentence: 'The gentle motion of the sea waves felt very calm.',
         chunks: ['m', 'o', 'tion'],
         soundCue: 'Blend m, long o, and -tion saying "shun".',
       },
@@ -230,10 +565,20 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
   },
   {
     id: 'ture',
+    levelNumber: 8,
     name: '-ture Endings',
     patternLabel: '-ture',
-    stage: 'year34',
+    stage: 'core',
     description: 'Ending chunk sounding like "chur"',
+    ruleTitle: 'The "-ture" Ending Rule (Sounds Like "Chur")',
+    ruleExplanation:
+      'When you hear "chur" at the end of a word like picture, nature, or adventure, it is almost always spelt t-u-r-e — not "cher" (unless it is a person who does something, like teacher!).',
+    mnemonic: 'A teacher is a person (-er), while a picture of nature uses -ture!',
+    exampleTransform: {
+      before: 'mix + ture',
+      after: 'mixture',
+      note: 'Snap the 4-letter -ture team onto the end of the root.',
+    },
     words: [
       {
         word: 'picture',
@@ -241,7 +586,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['cher', 'chur'],
         hint: 'Picture finishes with the -ture spelling chunk.',
         emoji: '🖼️',
-        sentence: 'Zoey sketched a colourful picture of HUNTR/X onstage.',
+        sentence: 'She painted a watercolour picture of a robin in the snow.',
         chunks: ['p', 'i', 'c', 'ture'],
         soundCue: 't-u-r-e works as one ending team saying "chur".',
       },
@@ -251,7 +596,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['cher', 'teur'],
         hint: 'Starts with "na" and ends with -ture.',
         emoji: '🌿',
-        sentence: 'We spotted birds and squirrels on our nature walk.',
+        sentence: 'We spotted red squirrels and woodpeckers on our nature walk.',
         chunks: ['n', 'a', 'ture'],
         soundCue: 'Blend n, long a, and the -ture ending.',
       },
@@ -260,8 +605,8 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         pattern: 'ture',
         distractors: ['chur', 'tuer'],
         hint: 'Uses "fu" followed by the -ture ending.',
-        emoji: '🚀',
-        sentence: 'In the future, concert stages might float in the clouds.',
+        emoji: '🔭',
+        sentence: 'In the future, trains might travel even faster and quieter.',
         chunks: ['f', 'u', 'ture'],
         soundCue: 'Blend f, long u, and the -ture ending.',
       },
@@ -271,7 +616,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['cher', 'sure'],
         hint: 'Mix + ture makes mixture!',
         emoji: '🥣',
-        sentence: 'Stir the cake mixture slowly with a wooden spoon.',
+        sentence: 'Stir the cake mixture gently with a wooden spoon.',
         chunks: ['m', 'i', 'x', 'ture'],
         soundCue: 'Start with mix, then snap on the -ture team.',
       },
@@ -281,7 +626,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['chur', 'cher'],
         hint: 'Cap + ture spells capture.',
         emoji: '📸',
-        sentence: 'Use the camera to capture Derpy Tiger’s funniest pose.',
+        sentence: 'Hold the camera steady to capture a sharp wildlife photo.',
         chunks: ['c', 'a', 'p', 'ture'],
         soundCue: 'Start with cap, then snap on the -ture team.',
       },
@@ -289,10 +634,20 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
   },
   {
     id: 'kn',
+    levelNumber: 9,
     name: 'Silent kn- Team',
     patternLabel: 'kn-',
-    stage: 'year34',
-    description: 'Sneaky silent "k" sitting quietly before "n"',
+    stage: 'core',
+    description: 'Silent "k" sitting quietly before "n" at the start of words',
+    ruleTitle: 'The Silent "k" in kn- Words',
+    ruleExplanation:
+      'Long ago, people spoke the "k" right before "n" — say "k-nee" quickly! Over time the "k" went quiet, but the spelling stayed. Notice how many kn- words are about hands, knees, knots, and knights!',
+    mnemonic: 'A brave knight knocked his knee while tying a knot with a butter knife!',
+    exampleTransform: {
+      before: 'night (dark sky)',
+      after: 'knight (armour)',
+      note: 'The silent "k" shows the difference between night and knight!',
+    },
     words: [
       {
         word: 'knight',
@@ -302,7 +657,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         emoji: '🛡️',
         sentence: 'The brave knight carried a shiny shield to the castle.',
         chunks: ['kn', 'igh', 't'],
-        soundCue: 'Silent k and n team up to say "n", followed by igh-t.',
+        soundCue: 'Silent k and n team up to say /n/, followed by igh-t.',
       },
       {
         word: 'knife',
@@ -312,7 +667,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         emoji: '🧈',
         sentence: 'Use a butter knife to spread strawberry jam on toast.',
         chunks: ['kn', 'i', 'f', 'e'],
-        soundCue: 'k and n say "n" quietly, then i-f-e.',
+        soundCue: 'k and n say /n/ quietly, then i-f-e.',
       },
       {
         word: 'knock',
@@ -320,9 +675,9 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['n', 'cn'],
         hint: 'Knock on the door starts with the kn- team.',
         emoji: '🚪',
-        sentence: 'Give a gentle knock on the treehouse door.',
+        sentence: 'Give a polite knock on the wooden treehouse door.',
         chunks: ['kn', 'o', 'ck'],
-        soundCue: 'Blend kn saying "n", short o, and ck.',
+        soundCue: 'Blend kn saying /n/, short o, and ck.',
       },
       {
         word: 'knee',
@@ -330,9 +685,9 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['n', 'gn'],
         hint: 'Silent "k" plus "n" plus double "ee" spells knee.',
         emoji: '🦵',
-        sentence: 'She bounced a soft pillow right on her knee.',
+        sentence: 'She rested her sketchbook comfortably on her knee.',
         chunks: ['kn', 'ee'],
-        soundCue: 'Blend kn saying "n" with the ee vowel team.',
+        soundCue: 'Blend kn saying /n/ with the ee vowel team.',
       },
       {
         word: 'knot',
@@ -342,252 +697,26 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         emoji: '🪢',
         sentence: 'Tie a neat knot in your shoelace before running.',
         chunks: ['kn', 'o', 't'],
-        soundCue: 'Blend kn saying "n", short o, and t.',
-      },
-    ],
-  },
-  {
-    id: 'shch',
-    name: 'Digraphs sh, ch & ck',
-    patternLabel: 'sh/ch/ck',
-    stage: 'foundation',
-    description: 'Two-letter consonant teams that make one crisp sound',
-    words: [
-      {
-        word: 'splash',
-        pattern: 'sh',
-        distractors: ['ch', 'th'],
-        hint: 'Splash ends with the soft "sh" sound.',
-        emoji: '💦',
-        sentence: 'The duck made a giggly splash in the puddle.',
-        chunks: ['s', 'p', 'l', 'a', 'sh'],
-        soundCue: 's and h work together to make the quiet "sh" sound.',
-      },
-      {
-        word: 'crunch',
-        pattern: 'ch',
-        distractors: ['sh', 'th'],
-        hint: 'Crunch finishes with the "ch" team.',
-        emoji: '❄️',
-        sentence: 'Crisp backstage popcorn makes a cosy crunch during rehearsal.',
-        chunks: ['c', 'r', 'u', 'n', 'ch'],
-        soundCue: 'c and h team up to say "ch" at the end.',
-      },
-      {
-        word: 'shadow',
-        pattern: 'sh',
-        distractors: ['ch', 'zh'],
-        hint: 'Shadow starts with the soft "sh" team.',
-        emoji: '🔦',
-        sentence: 'We made bunny shadow puppets on the bedroom wall.',
-        chunks: ['sh', 'a', 'd', 'ow'],
-        soundCue: 'Start with the "sh" team, then a-d-ow.',
-      },
-      {
-        word: 'rocket',
-        pattern: 'ck',
-        distractors: ['k', 'cc'],
-        hint: 'After short "o", use the "ck" team in rocket.',
-        emoji: '🚀',
-        sentence: 'The marshmallow rocket zoomed past the stars.',
-        chunks: ['r', 'o', 'ck', 'e', 't'],
-        soundCue: 'c and k team up right after short o to say "k".',
-      },
-      {
-        word: 'pocket',
-        pattern: 'ck',
-        distractors: ['k', 'cc'],
-        hint: 'Rhymes with rocket and uses the "ck" team.',
-        emoji: '🧥',
-        sentence: 'Zoey kept her mini lyric pen tucked in her coat pocket.',
-        chunks: ['p', 'o', 'ck', 'e', 't'],
-        soundCue: 'Blend p, short o, the ck team, and e-t.',
-      },
-    ],
-  },
-  {
-    id: 'magice',
-    name: 'Magic-e (-ake Family)',
-    patternLabel: '-ake',
-    stage: 'foundation',
-    description: 'Silent magic "e" hops over to make "a" say its name',
-    words: [
-      {
-        word: 'snake',
-        pattern: 'ake',
-        distractors: ['ak', 'aik'],
-        hint: 'Silent magic "e" at the end makes the long "a" in snake.',
-        emoji: '🐍',
-        sentence: 'A friendly green snake slithered through the tall grass.',
-        chunks: ['s', 'n', 'ake'],
-        soundCue: 'a-k-e works as one magic-e family saying "ayk".',
-      },
-      {
-        word: 'flake',
-        pattern: 'ake',
-        distractors: ['ak', 'ayk'],
-        hint: 'Starts with "fl" and finishes with the -ake team.',
-        emoji: '❄️',
-        sentence: 'A sparkly snow flake landed right on her nose.',
-        chunks: ['f', 'l', 'ake'],
-        soundCue: 'Blend f, l, and the magic-e -ake chunk.',
-      },
-      {
-        word: 'shake',
-        pattern: 'ake',
-        distractors: ['ak', 'aik'],
-        hint: 'Starts with "sh" and ends with -ake.',
-        emoji: '🥤',
-        sentence: 'Give the strawberry milk shake a gentle wiggle!',
-        chunks: ['sh', 'ake'],
-        soundCue: 'Blend the sh team with the -ake chunk.',
-      },
-      {
-        word: 'awake',
-        pattern: 'ake',
-        distractors: ['ak', 'aek'],
-        hint: 'Starts with "aw" and ends with the -ake family.',
-        emoji: '☀️',
-        sentence: 'The little owl stayed wide awake under the moon.',
-        chunks: ['a', 'w', 'ake'],
-        soundCue: 'Blend a, w, and the -ake chunk.',
-      },
-      {
-        word: 'bake',
-        pattern: 'ake',
-        distractors: ['ak', 'aik'],
-        hint: 'Starts with "b" and finishes with -ake.',
-        emoji: '🧁',
-        sentence: 'Let us bake six pastel cupcakes this afternoon.',
-        chunks: ['b', 'ake'],
-        soundCue: 'Blend b with the magic-e -ake chunk.',
-      },
-    ],
-  },
-  {
-    id: 'oa',
-    name: 'oa Vowel Team',
-    patternLabel: 'oa',
-    stage: 'foundation',
-    description: 'The "oa" vowel team making a smooth long "o" sound',
-    words: [
-      {
-        word: 'float',
-        pattern: 'oa',
-        distractors: ['ow', 'oe'],
-        hint: 'Float uses "oa" right in the middle.',
-        emoji: '🎈',
-        sentence: 'Golden Honmoon sparks love to float above the crowd.',
-        chunks: ['f', 'l', 'oa', 't'],
-        soundCue: 'o and a team up together to say long "o".',
-      },
-      {
-        word: 'toast',
-        pattern: 'oa',
-        distractors: ['ow', 'oe'],
-        hint: 'Warm toast has the "oa" team after "t".',
-        emoji: '🍞',
-        sentence: 'Crunchy toast with honey is delicious for breakfast.',
-        chunks: ['t', 'oa', 's', 't'],
-        soundCue: 'Blend t, the "oa" team, s, and t.',
-      },
-      {
-        word: 'coach',
-        pattern: 'oa',
-        distractors: ['ow', 'oo'],
-        hint: 'Uses "oa" before the "ch" team.',
-        emoji: '🚌',
-        sentence: 'Our class rode a bright blue coach to the museum.',
-        chunks: ['c', 'oa', 'ch'],
-        soundCue: 'Blend c, the "oa" team, and the "ch" team.',
-      },
-      {
-        word: 'cloak',
-        pattern: 'oa',
-        distractors: ['ow', 'oe'],
-        hint: 'Starts with "cl" and uses the "oa" team.',
-        emoji: '🧙',
-        sentence: 'The wizard wore a starry purple cloak.',
-        chunks: ['c', 'l', 'oa', 'k'],
-        soundCue: 'Blend c, l, "oa", and k.',
-      },
-      {
-        word: 'coast',
-        pattern: 'oa',
-        distractors: ['ow', 'oo'],
-        hint: 'Rhymes with toast and uses "oa".',
-        emoji: '🏖️',
-        sentence: 'We collected smooth pebbles along the sunny coast.',
-        chunks: ['c', 'oa', 's', 't'],
-        soundCue: 'Blend c, "oa", s, and t.',
-      },
-    ],
-  },
-  {
-    id: 'rcontrol',
-    name: 'Bossy-R (ar & or)',
-    patternLabel: 'ar/or',
-    stage: 'foundation',
-    description: 'Vowel + r teams where "r" changes the vowel sound',
-    words: [
-      {
-        word: 'spark',
-        pattern: 'ar',
-        distractors: ['er', 'or'],
-        hint: 'Hear the "ar" sound like in star inside spark.',
-        emoji: '✨',
-        sentence: 'A golden spark danced out of the magic wand.',
-        chunks: ['s', 'p', 'ar', 'k'],
-        soundCue: 'a and r work together to say "ar".',
-      },
-      {
-        word: 'charm',
-        pattern: 'ar',
-        distractors: ['er', 'or'],
-        hint: 'Starts with "ch" and uses the "ar" team.',
-        emoji: '🍀',
-        sentence: 'Zoey clipped a lucky starlight charm onto her backpack.',
-        chunks: ['ch', 'ar', 'm'],
-        soundCue: 'Blend ch, the "ar" team, and m.',
-      },
-      {
-        word: 'storm',
-        pattern: 'or',
-        distractors: ['ar', 'er'],
-        hint: 'Listen for the "or" team tucked after "st".',
-        emoji: '⛈️',
-        sentence: 'We listened to the gentle rain storm from under a blanket.',
-        chunks: ['s', 't', 'or', 'm'],
-        soundCue: 'o and r work together to say "or".',
-      },
-      {
-        word: 'torch',
-        pattern: 'or',
-        distractors: ['ar', 'ur'],
-        hint: 'Starts with "t", uses "or", and finishes with "ch".',
-        emoji: '🔦',
-        sentence: 'Shine your torch inside the cosy pillow fort.',
-        chunks: ['t', 'or', 'ch'],
-        soundCue: 'Blend t, the "or" team, and the "ch" team.',
-      },
-      {
-        word: 'garden',
-        pattern: 'ar',
-        distractors: ['er', 'or'],
-        hint: 'Gar-den begins with g + the "ar" team.',
-        emoji: '🌷',
-        sentence: 'A hedgehog waddled quietly across the garden.',
-        chunks: ['g', 'ar', 'd', 'e', 'n'],
-        soundCue: 'Blend g, "ar", then d-e-n.',
+        soundCue: 'Blend kn saying /n/, short o, and t.',
       },
     ],
   },
   {
     id: 'wr_mb',
+    levelNumber: 10,
     name: 'Silent wr- & -mb',
     patternLabel: 'wr/-mb',
-    stage: 'year34',
-    description: 'Sneaky silent letters hiding in wr- and -mb teams',
+    stage: 'core',
+    description: 'Silent "w" before "r" (twisting words) and silent "b" after "m"',
+    ruleTitle: 'Silent Letters: Twisty wr- and Quiet -mb',
+    ruleExplanation:
+      'Many "wr-" words describe twisting or bending motions — like turning your wrist to write or wrap a parcel! And at the end of short words after "m", a quiet "b" often tags along (thumb, climb, lamb).',
+    mnemonic: 'Twist your wrist to write and wrap — then give a thumb up as you climb!',
+    exampleTransform: {
+      before: 'right (correct)',
+      after: 'write (with a pen)',
+      note: 'The silent "w" tells your eyes this word means writing!',
+    },
     words: [
       {
         word: 'write',
@@ -595,9 +724,9 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['r', 'wh'],
         hint: 'Write starts with a quiet "w" before "r".',
         emoji: '✏️',
-        sentence: 'You can speak or write your own K-Pop concert adventure.',
+        sentence: 'You can dictate or write your own adventure story.',
         chunks: ['wr', 'i', 't', 'e'],
-        soundCue: 'Silent w and r team up to say "r".',
+        soundCue: 'Silent w and r team up to say /r/.',
       },
       {
         word: 'wrist',
@@ -605,9 +734,9 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['r', 'wh'],
         hint: 'Wrist begins with the silent "wr" team.',
         emoji: '⌚',
-        sentence: 'She wore a pastel beaded bracelet on her wrist.',
+        sentence: 'She wore a woven friendship bracelet around her wrist.',
         chunks: ['wr', 'i', 's', 't'],
-        soundCue: 'Blend wr saying "r", short i, s, and t.',
+        soundCue: 'Blend wr saying /r/, short i, s, and t.',
       },
       {
         word: 'wrap',
@@ -615,9 +744,9 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['r', 'wh'],
         hint: 'Wrap a present uses silent "w" + "r".',
         emoji: '🎁',
-        sentence: 'Let us wrap the mystery box in starry paper.',
+        sentence: 'Let us wrap Daddy’s birthday present in recycled paper.',
         chunks: ['wr', 'a', 'p'],
-        soundCue: 'Blend wr saying "r", short a, and p.',
+        soundCue: 'Blend wr saying /r/, short a, and p.',
       },
       {
         word: 'thumb',
@@ -625,9 +754,9 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['m', 'mp'],
         hint: 'Thumb ends with a quiet "b" after "m".',
         emoji: '👍',
-        sentence: 'Give yourself a big thumbs up for sticking with it!',
+        sentence: 'Give yourself a big thumbs up for steady concentration!',
         chunks: ['th', 'u', 'mb'],
-        soundCue: 'm and silent b team up at the end to say "m".',
+        soundCue: 'm and silent b team up at the end to say /m/.',
       },
       {
         word: 'climb',
@@ -635,7 +764,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['m', 'mp'],
         hint: 'Climb finishes with the silent -mb team.',
         emoji: '🧗',
-        sentence: 'Derpy Tiger loves to climb onto the tallest backstage sofa.',
+        sentence: 'Red squirrels can climb straight up tall oak trunks.',
         chunks: ['c', 'l', 'i', 'mb'],
         soundCue: 'Blend c, l, long i, and the -mb team.',
       },
@@ -643,10 +772,20 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
   },
   {
     id: 'prefixes',
+    levelNumber: 11,
     name: 'Prefixes un-, re-, dis-',
     patternLabel: 'un/re/dis',
-    stage: 'year34',
-    description: 'Meaning chunks snapped onto the front of root words',
+    stage: 'morphology',
+    description: 'Meaning blocks snapped onto the front of root words without changing the root',
+    ruleTitle: 'Morphology: Snap-On Prefixes (un-, re-, dis-)',
+    ruleExplanation:
+      'A prefix snaps onto the front of a root word to change its meaning — and the best part is the root word spelling stays completely unchanged! "un-" and "dis-" mean "not / opposite", and "re-" means "again".',
+    mnemonic: 'Un- = not, Re- = again, Dis- = opposite. Snap them right onto the front!',
+    exampleTransform: {
+      before: 're + build',
+      after: 'rebuild',
+      note: 'Prefix + root word = longer word made easy!',
+    },
     words: [
       {
         word: 'unlock',
@@ -654,7 +793,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['on', 'in'],
         hint: 'Prefix "un-" means the opposite, snapped onto lock.',
         emoji: '🔓',
-        sentence: 'Finish five words to unlock a shiny surprise.',
+        sentence: 'Turn the brass key gently to unlock the garden gate.',
         chunks: ['un', 'l', 'o', 'ck'],
         soundCue: 'Start with the prefix chunk un-, then lock.',
       },
@@ -664,7 +803,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['on', 'an'],
         hint: 'Prefix "un-" + fair makes unfair.',
         emoji: '⚖️',
-        sentence: 'Sharing snacks evenly makes sure nobody feels it is unfair.',
+        sentence: 'Sharing turns evenly makes sure nobody feels it is unfair.',
         chunks: ['un', 'f', 'air'],
         soundCue: 'Start with un-, then blend f and air.',
       },
@@ -674,7 +813,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['ri', 'ra'],
         hint: 'Prefix "re-" means again, snapped onto play.',
         emoji: '🔁',
-        sentence: 'Tap the button to replay your favourite story.',
+        sentence: 'Tap the speaker button to replay any sentence slowly.',
         chunks: ['re', 'p', 'l', 'ay'],
         soundCue: 'Start with re- meaning again, then play.',
       },
@@ -684,7 +823,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['ri', 'er'],
         hint: 'Prefix "re-" + build means build again!',
         emoji: '🧱',
-        sentence: 'When the pillow fort tumbled, they giggled and began to rebuild it.',
+        sentence: 'When the wooden tower tumbled, they smiled and began to rebuild it.',
         chunks: ['re', 'b', 'ui', 'l', 'd'],
         soundCue: 'Start with re-, then build.',
       },
@@ -694,7 +833,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['des', 'diz'],
         hint: 'Prefix "dis-" + cover makes discover.',
         emoji: '🧭',
-        sentence: 'Open your shelf to discover a new brain superpower.',
+        sentence: 'Walk slowly along the trail to discover hidden wildflowers.',
         chunks: ['dis', 'c', 'o', 'v', 'er'],
         soundCue: 'Start with the prefix dis-, then cover.',
       },
@@ -702,10 +841,20 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
   },
   {
     id: 'suffixes',
+    levelNumber: 12,
     name: 'Suffixes -ful & -less',
     patternLabel: '-ful/-less',
-    stage: 'year34',
-    description: 'Ending chunks that add meaning (only one "l" in -ful!)',
+    stage: 'morphology',
+    description: 'Meaning endings: "-ful" (full of, only 1 L!) and "-less" (without, 2 S’s)',
+    ruleTitle: 'Morphology: The One-L "-ful" & Double-S "-less" Rule',
+    ruleExplanation:
+      'The word "full" on its own has two L’s, but when it becomes the suffix "-ful" at the end of another word (playful, careful, hopeful), it drops one L! Meanwhile "-less" means "without" and keeps both S’s.',
+    mnemonic: 'Only ONE L fits inside a cup-ful! (-ful has 1 L, -less has 2 S’s).',
+    exampleTransform: {
+      before: 'hope + full',
+      after: 'hopeful',
+      note: 'Drop the second L when adding -ful to a root word.',
+    },
     words: [
       {
         word: 'playful',
@@ -713,7 +862,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['full', 'fel'],
         hint: 'Play + ful — remember the suffix -ful only uses one "l"!',
         emoji: '🐾',
-        sentence: 'Derpy Tiger did a playful somersault onto the studio rug.',
+        sentence: 'The playful puppy chased fallen autumn leaves across the grass.',
         chunks: ['p', 'l', 'ay', 'ful'],
         soundCue: 'Root word play plus the one-L suffix -ful.',
       },
@@ -723,7 +872,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['full', 'fol'],
         hint: 'Hope + ful uses just one "l" at the end.',
         emoji: '🌈',
-        sentence: 'She felt hopeful and proud after trying a new set.',
+        sentence: 'She felt hopeful and proud after completing her reading session.',
         chunks: ['h', 'o', 'p', 'e', 'ful'],
         soundCue: 'Root word hope plus the suffix -ful.',
       },
@@ -733,7 +882,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['full', 'fel'],
         hint: 'Care + ful finishes with single-L -ful.',
         emoji: '🪴',
-        sentence: 'Be careful carrying the steaming ramyeon bowl backstage!',
+        sentence: 'Be careful carrying the full watering can into the greenhouse.',
         chunks: ['c', 'a', 'r', 'e', 'ful'],
         soundCue: 'Root word care plus the suffix -ful.',
       },
@@ -743,7 +892,7 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['les', 'liss'],
         hint: 'Fear + less means without fear (double "s" in -less).',
         emoji: '🦁',
-        sentence: 'The fearless idol hunter leaped across the neon rooftop.',
+        sentence: 'The fearless robin hopped right up to the bird table.',
         chunks: ['f', 'ear', 'less'],
         soundCue: 'Root word fear plus the ending chunk -less.',
       },
@@ -753,13 +902,145 @@ export const BUILTIN_PHONICS_SETS: PhonicsSet[] = [
         distractors: ['les', 'lass'],
         hint: 'End + less uses the double-s -less ending.',
         emoji: '🌌',
-        sentence: 'Your imagination has endless brilliant ideas!',
+        sentence: 'A curious mind has endless brilliant questions to explore.',
         chunks: ['e', 'n', 'd', 'less'],
         soundCue: 'Root word end plus the ending chunk -less.',
       },
     ],
   },
 ];
+
+/**
+ * 8-item Baseline Skills Placement Check (Nessy Challenge style) spanning levels 1–12.
+ * Calm, zero-stress check that automatically recommends her starting target level.
+ */
+export const PLACEMENT_ITEMS: PlacementItem[] = [
+  {
+    id: 'pl-1',
+    setId: 'shch',
+    levelNumber: 1,
+    word: 'rocket',
+    before: 'ro',
+    pattern: 'ck',
+    after: 'et',
+    options: ['ck', 'k', 'cc'],
+    sentence: 'The silver model rocket zoomed across the park.',
+    emoji: '🚀',
+  },
+  {
+    id: 'pl-2',
+    setId: 'magice',
+    levelNumber: 2,
+    word: 'snake',
+    before: 'sn',
+    pattern: 'ake',
+    after: '',
+    options: ['ake', 'ak', 'aik'],
+    sentence: 'A harmless grass snake slithered beside the garden pond.',
+    emoji: '🐍',
+  },
+  {
+    id: 'pl-3',
+    setId: 'oa',
+    levelNumber: 3,
+    word: 'float',
+    before: 'fl',
+    pattern: 'oa',
+    after: 't',
+    options: ['oa', 'ow', 'oe'],
+    sentence: 'Wooden toy boats float smoothly across the stream.',
+    emoji: '🎈',
+  },
+  {
+    id: 'pl-4',
+    setId: 'ea',
+    levelNumber: 5,
+    word: 'peach',
+    before: 'p',
+    pattern: 'ea',
+    after: 'ch',
+    options: ['ea', 'ee', 'ai'],
+    sentence: 'A juicy peach is the sweetest picnic snack.',
+    emoji: '🍑',
+  },
+  {
+    id: 'pl-5',
+    setId: 'ight',
+    levelNumber: 6,
+    word: 'bright',
+    before: 'br',
+    pattern: 'ight',
+    after: '',
+    options: ['ight', 'ite', 'ate'],
+    sentence: 'The bright silver moon shone clearly above the trees.',
+    emoji: '🌟',
+  },
+  {
+    id: 'pl-6',
+    setId: 'tion',
+    levelNumber: 7,
+    word: 'station',
+    before: 'sta',
+    pattern: 'tion',
+    after: '',
+    options: ['tion', 'shun', 'sion'],
+    sentence: 'The morning express train pulled smoothly into the station.',
+    emoji: '🚂',
+  },
+  {
+    id: 'pl-7',
+    setId: 'kn',
+    levelNumber: 9,
+    word: 'knight',
+    before: '',
+    pattern: 'kn',
+    after: 'ight',
+    options: ['kn', 'n', 'gn'],
+    sentence: 'The brave knight carried a shiny shield to the castle.',
+    emoji: '🛡️',
+  },
+  {
+    id: 'pl-8',
+    setId: 'suffixes',
+    levelNumber: 12,
+    word: 'playful',
+    before: 'play',
+    pattern: 'ful',
+    after: '',
+    options: ['ful', 'full', 'fel'],
+    sentence: 'The playful puppy chased fallen autumn leaves across the grass.',
+    emoji: '🐾',
+  },
+];
+
+export function evaluatePlacementResults(
+  results: Array<{ setId: string; correct: boolean }>
+): {
+  startingSetId: string;
+  recommendedSetIds: string[];
+  solidSetIds: string[];
+} {
+  const solidSetIds = results.filter((r) => r.correct).map((r) => r.setId);
+  const missedSetIds = results.filter((r) => !r.correct).map((r) => r.setId);
+
+  // Recommend all missed sets first, followed by un-checked sets in cumulative order
+  const orderedIds = BUILTIN_PHONICS_SETS.map((s) => s.id);
+  const solidLookup = new Set(solidSetIds);
+  const remainingOrdered = orderedIds.filter((id) => !solidLookup.has(id));
+
+  const recommendedSetIds =
+    remainingOrdered.length > 0
+      ? Array.from(new Set([...missedSetIds, ...remainingOrdered]))
+      : [BUILTIN_PHONICS_SETS[BUILTIN_PHONICS_SETS.length - 1].id];
+
+  const startingSetId = recommendedSetIds[0] ?? BUILTIN_PHONICS_SETS[0].id;
+
+  return {
+    startingSetId,
+    recommendedSetIds,
+    solidSetIds,
+  };
+}
 
 const PATTERN_CANDIDATES: Array<{ pattern: string; distractors: [string, string] }> = [
   { pattern: 'ight', distractors: ['ite', 'ate'] },
@@ -922,8 +1203,8 @@ export function buildCustomWordEntry(rawWord: string, groupPattern?: string): Wo
       pattern: cleanGroup,
       distractors: matched ? matched.distractors : [`${cleanGroup[0]}e`, `a${cleanGroup.slice(-1)}`],
       hint: `Spot the "${cleanGroup}" pattern chunk inside ${word}.`,
-      emoji: '✨',
-      sentence: `Let us practise the word "${word}" together!`,
+      emoji: '📝',
+      sentence: `Let us practise the weekly word "${word}" together.`,
       chunks: autoChunkWord(word, cleanGroup),
       soundCue: `Keep the "${cleanGroup}" team together inside ${word}.`,
     };
@@ -936,7 +1217,7 @@ export function buildCustomWordEntry(rawWord: string, groupPattern?: string): Wo
         pattern: candidate.pattern,
         distractors: candidate.distractors,
         hint: `Listen carefully to the "${candidate.pattern}" sound in ${word}.`,
-        emoji: '✨',
+        emoji: '📝',
         sentence: `Listen closely and build the word "${word}".`,
         chunks: autoChunkWord(word, candidate.pattern),
         soundCue: `Spot the "${candidate.pattern}" spelling team inside ${word}.`,
@@ -969,8 +1250,8 @@ export function buildCustomWordEntry(rawWord: string, groupPattern?: string): Wo
     pattern,
     distractors: [safeAlt1, safeAlt2],
     hint: `Sound out each part of "${word}" slowly.`,
-    emoji: '✨',
-    sentence: `Sound out each rhythm chunk to build "${word}".`,
+    emoji: '📝',
+    sentence: `Sound out each part slowly to spell "${word}".`,
     chunks: autoChunkWord(word, pattern),
     soundCue: `Break "${word}" into gentle sounds one by one.`,
   };
@@ -1025,10 +1306,6 @@ export function buildRoundWords(
   return result;
 }
 
-/**
- * Quietly prioritises up to 2 words from the active set (or past sets) that
- * benefitted from hints or extra tries, marking them with a gentle Review Sparkle.
- */
 export function buildAdaptiveRoundWords(
   entries: WordEntry[],
   mastery: Record<string, WordMasteryRecord>,
@@ -1038,7 +1315,6 @@ export function buildAdaptiveRoundWords(
   const baseRound = buildRoundWords(entries, count, rng);
   const activeWordsSet = new Set(baseRound.map((e) => e.word.toLowerCase()));
 
-  // Check if any words from other built-in sets need a gentle sparkle replay
   const allBuiltinWords = BUILTIN_PHONICS_SETS.flatMap((s) => s.words);
   const externalReview = allBuiltinWords.filter(
     (w) =>
@@ -1051,7 +1327,6 @@ export function buildAdaptiveRoundWords(
     isReviewSparkle: isWordNeedingReview(mastery[entry.word.toLowerCase()]),
   }));
 
-  // Optionally weave in 1 external review sparkle word if none of the active set are review words
   if (
     externalReview.length > 0 &&
     tagged.length >= count &&
@@ -1084,7 +1359,7 @@ export function buildPatternQuestion(
     after,
     options,
     hint: entry.hint,
-    emoji: entry.emoji ?? '✨',
+    emoji: entry.emoji ?? '📝',
     sentence: entry.sentence ?? `Listen carefully to the word "${entry.word}".`,
     chunks: buildWordChunks(entry),
     soundCue: entry.soundCue ?? entry.hint,

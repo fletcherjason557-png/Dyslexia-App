@@ -1,87 +1,62 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Check, Headphones, Sparkles, Square, Star, Users } from 'lucide-react';
+import { BookOpen, Check, Headphones, Sparkles, Square, Users } from 'lucide-react';
 import {
-  LoungeStory,
-  SAMPLE_LOUNGE_STORIES,
+  DECODABLE_PASSAGES,
+  ReadingPassage,
   getFullStoryText,
   splitStoryTextIntoSentences,
 } from '../utils/stories';
-import { SQUISHY_COLLECTION, SquishyFinish } from '../utils/squishies';
 import { speakAloud, stopSpeaking } from '../utils/speech';
 import { playSoftBoing, playSparkleChime, playSquishPop } from '../utils/sound';
 import { ReadAloudButton } from './ReadAloudButton';
 import { SquishyChecklist } from './SquishyChecklist';
-import { BuddyMood, SquishyBuddy } from './SquishyBuddy';
 
 interface StoryLoungeProps {
-  unlockedSquishyIds: string[];
   activePracticeWords: string[];
   activeSetPatternLabel: string;
-  buddyId: string;
-  buddyFriendship: number;
-  buddyAccessoryId?: string | null;
-  buddyFinish?: SquishyFinish;
   muted: boolean;
-  onSparkBonus: () => void;
-  onStoryFinished: (practicedTitle: string) => void;
+  onPassageCompleted: (title: string) => void;
 }
 
 export const StoryLounge: React.FC<StoryLoungeProps> = ({
-  unlockedSquishyIds,
   activePracticeWords,
   activeSetPatternLabel,
-  buddyId,
-  buddyFriendship,
-  buddyAccessoryId,
-  buddyFinish,
   muted,
-  onSparkBonus,
-  onStoryFinished,
+  onPassageCompleted,
 }) => {
-  // Pick a built-in story matching her active phonics pattern if available
-  const initialStory = useMemo(() => {
-    const match = SAMPLE_LOUNGE_STORIES.find(
-      (s) => s.patternTag && s.patternTag.toLowerCase() === activeSetPatternLabel.toLowerCase()
+  const initialPassage = useMemo(() => {
+    const match = DECODABLE_PASSAGES.find(
+      (s) => s.patternTag.toLowerCase() === activeSetPatternLabel.toLowerCase()
     );
-    return match ?? SAMPLE_LOUNGE_STORIES[0];
+    return match ?? DECODABLE_PASSAGES[0];
   }, [activeSetPatternLabel]);
 
-  const [story, setStory] = useState<LoungeStory>(initialStory);
+  const [passage, setPassage] = useState<ReadingPassage>(initialPassage);
   const [mode, setMode] = useState<'ear' | 'paired'>('ear');
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
 
-  // Ear reading state
   const [isReadingAll, setIsReadingAll] = useState(false);
   const [activeSentenceIdx, setActiveSentenceIdx] = useState<number | null>(null);
   const [activeWordIdx, setActiveWordIdx] = useState<number | null>(null);
   const [earCompletedSentences, setEarCompletedSentences] = useState(0);
   const readingCancelledRef = useRef(false);
 
-  // Paired reading turn checklist
   const [completedTurnIndices, setCompletedTurnIndices] = useState<number[]>([]);
-
-  // 3-Second Gentle Rescue word highlight
   const [rescuedWordKey, setRescuedWordKey] = useState<string | null>(null);
 
-  // Story Spark comprehension question
-  const [sparkSolved, setSparkSolved] = useState(false);
-  const [wobbleSparkIdx, setWobbleSparkIdx] = useState<number | null>(null);
+  const [compSolved, setCompSolved] = useState(false);
+  const [wobbleCompIdx, setWobbleCompIdx] = useState<number | null>(null);
+  const [markedRead, setMarkedRead] = useState(false);
 
-  // Buddy live reaction
-  const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
-  const [buddyMessage, setBuddyMessage] = useState(
-    'Listening with your ears counts 100% as real reading! Tap any word for a gentle rescue.'
-  );
-
-  const sentences = useMemo(() => splitStoryTextIntoSentences(getFullStoryText(story)), [story]);
+  const sentences = useMemo(() => splitStoryTextIntoSentences(getFullStoryText(passage)), [passage]);
 
   const highlightWordSet = useMemo(() => {
-    const combined = [...activePracticeWords, ...(story.focusWords ?? [])]
+    const combined = [...activePracticeWords, ...passage.focusWords]
       .map((w) => w.toLowerCase().trim())
       .filter(Boolean);
     return new Set(combined);
-  }, [activePracticeWords, story.focusWords]);
+  }, [activePracticeWords, passage.focusWords]);
 
   useEffect(() => {
     return () => {
@@ -98,16 +73,15 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
     setActiveWordIdx(null);
   };
 
-  const selectBuiltInStory = (nextStory: LoungeStory) => {
+  const selectPassage = (next: ReadingPassage) => {
     handleStopEarReading();
     playSquishPop(muted);
-    setStory(nextStory);
+    setPassage(next);
     setCompletedTurnIndices([]);
     setEarCompletedSentences(0);
-    setSparkSolved(false);
-    setWobbleSparkIdx(null);
-    setBuddyMood('idle');
-    setBuddyMessage(`Ooh! "${nextStory.title}" is a great pick! Ready to listen or take turns?`);
+    setCompSolved(false);
+    setWobbleCompIdx(null);
+    setMarkedRead(false);
   };
 
   const readSentenceAt = (idx: number) => {
@@ -117,8 +91,6 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
       setActiveWordIdx(null);
       if (!readingCancelledRef.current && idx >= sentences.length) {
         setEarCompletedSentences(sentences.length);
-        setBuddyMood('cheer');
-        setBuddyMessage('Awesome ear reading! Try the Story Spark question below, or pop your Mystery Box!');
       }
       return;
     }
@@ -148,8 +120,6 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
     playSquishPop(muted);
     readingCancelledRef.current = false;
     setIsReadingAll(true);
-    setBuddyMood('idle');
-    setBuddyMessage('Follow the warm yellow glow as the story plays aloud!');
     readSentenceAt(0);
   };
 
@@ -166,37 +136,34 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
     }, 900);
   };
 
-  const handleGenerateStory = async () => {
+  const handleGeneratePassage = async () => {
     handleStopEarReading();
     playSquishPop(muted);
     setGenerating(true);
     setGenError(null);
     try {
-      const names = SQUISHY_COLLECTION.filter((s) => unlockedSquishyIds.includes(s.id)).map((s) => s.name);
       const res = await fetch('/api/story-lounge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          squishies: names.slice(0, 3),
           practiceWords: activePracticeWords.slice(0, 5),
         }),
       });
-      const data = (await res.json()) as LoungeStory & { error?: string };
+      const data = (await res.json()) as ReadingPassage & { error?: string };
       if (!res.ok || !data.turns) {
-        throw new Error(data.error || 'Could not write a new story right now.');
+        throw new Error(data.error || 'Could not write a new passage right now.');
       }
-      setStory(data);
+      setPassage(data);
       setCompletedTurnIndices([]);
       setEarCompletedSentences(0);
-      setSparkSolved(false);
-      setBuddyMood('cheer');
-      setBuddyMessage('A brand new K-Pop Demon Hunters story woven with your spelling words!');
+      setCompSolved(false);
+      setMarkedRead(false);
       playSparkleChime(muted);
     } catch (err) {
       setGenError(
         err instanceof Error
-          ? `${err.message} You can enjoy all 6 built-in HUNTR/X stories above anytime!`
-          : 'Story helper needed a quick breather! Enjoy any of the 6 built-in stories above!'
+          ? err.message
+          : 'Could not generate a new passage right now. Enjoy our 6 built-in passages above!'
       );
     } finally {
       setGenerating(false);
@@ -205,32 +172,25 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
 
   const toggleTurnDone = (idx: number) => {
     playSquishPop(muted);
-    setCompletedTurnIndices((prev) => {
-      const exists = prev.includes(idx);
-      const next = exists ? prev.filter((i) => i !== idx) : [...prev, idx];
-      if (!exists && next.length === story.turns.length) {
-        setBuddyMood('cheer');
-        setBuddyMessage('Every turn read! You make Paired Reading look awesome!');
-      }
-      return next;
-    });
+    setCompletedTurnIndices((prev) =>
+      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+    );
   };
 
-  const handleSparkOption = (idx: number) => {
-    if (!story.sparkQuestion || sparkSolved) return;
-    if (idx === story.sparkQuestion.answerIndex) {
+  const handleCompOption = (idx: number) => {
+    if (compSolved) return;
+    if (idx === passage.comprehension.answerIndex) {
       playSparkleChime(muted);
-      setSparkSolved(true);
-      setBuddyMood('cheer');
-      setBuddyMessage(`${story.sparkQuestion.celebration} +10 Bonus Stars!`);
-      speakAloud(story.sparkQuestion.celebration, 0.8);
-      onSparkBonus();
+      setCompSolved(true);
+      speakAloud(passage.comprehension.celebration, 0.8);
+      if (!markedRead) {
+        setMarkedRead(true);
+        onPassageCompleted(passage.title);
+      }
     } else {
       playSoftBoing(muted);
-      setWobbleSparkIdx(idx);
-      setBuddyMood('encourage');
-      setBuddyMessage('Good guess! Have another peek at the story and try another answer.');
-      window.setTimeout(() => setWobbleSparkIdx((p) => (p === idx ? null : p)), 450);
+      setWobbleCompIdx(idx);
+      window.setTimeout(() => setWobbleCompIdx((p) => (p === idx ? null : p)), 450);
     }
   };
 
@@ -248,7 +208,7 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
             type="button"
             onClick={() => handleRescueWord(token, key)}
             aria-label={`Hear word ${token}`}
-            className={`inline rounded-lg px-1 py-0.5 transition-colors cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-[#5F489E] ${
+            className={`inline rounded-lg px-1 py-0.5 transition-colors cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-[#2E6F5E] ${
               isRescued
                 ? 'bg-[#B8F0D8] text-[#1D543D] font-bold'
                 : isHighlightedWord
@@ -265,36 +225,31 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
     });
   };
 
-  const checklistTotal = mode === 'ear' ? sentences.length : story.turns.length;
-  const checklistCompleted =
-    mode === 'ear' ? earCompletedSentences : completedTurnIndices.length;
-
-  const hasEngagedWithStory =
-    earCompletedSentences >= 1 || completedTurnIndices.length >= 1 || sparkSolved;
+  const checklistTotal = mode === 'ear' ? sentences.length : passage.turns.length;
+  const checklistCompleted = mode === 'ear' ? earCompletedSentences : completedTurnIndices.length;
 
   return (
     <div className="py-4 flex flex-col items-center gap-5">
-      {/* Built-in Story Library Picker */}
+      {/* Structured Passage Selector */}
       <div className="w-full max-w-3xl space-y-2 text-left">
         <div className="text-sm font-bold uppercase tracking-wider text-[#5F5B74]">
-          Pick a Built-In Story (Golden words match your phonics patterns!)
+          Choose a Decodable Reading Passage (Golden words match your phonics targets!)
         </div>
         <div className="flex flex-wrap gap-2">
-          {SAMPLE_LOUNGE_STORIES.map((item) => {
-            const active = story.id === item.id;
+          {DECODABLE_PASSAGES.map((item) => {
+            const active = passage.id === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => selectBuiltInStory(item)}
+                onClick={() => selectPassage(item)}
                 className={`squishy-press min-h-[48px] px-4 py-2 rounded-2xl border-2 text-sm sm:text-base font-bold cursor-pointer ${
                   active
                     ? 'bg-[#C7E8FF] border-[#6AB7F0] text-[#1D4E75]'
                     : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#5F5B74] hover:bg-[#F5EFE6]'
                 }`}
               >
-                {item.patternTag ? `[${item.patternTag}] ` : ''}
-                {item.title}
+                [{item.patternTag}] {item.title}
               </button>
             );
           })}
@@ -303,28 +258,17 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
 
       <div className="w-full flex flex-col items-center gap-2">
         <div className="text-base font-semibold text-[#5F5B74]">
-          Story Lounge · Starring {story.starring.join(' & ')}
+          Decodable Reading · {passage.topic} · Tap ANY word for instant audio rescue
         </div>
         <SquishyChecklist
           total={checklistTotal}
           completedCount={checklistCompleted}
           currentIndex={checklistCompleted}
-          label="Story Progress"
+          label="Reading Progress"
         />
       </div>
 
-      {/* Live Squishy Buddy */}
-      <SquishyBuddy
-        buddyId={buddyId}
-        friendshipPoints={buddyFriendship}
-        accessoryId={buddyAccessoryId}
-        finish={buddyFinish}
-        mood={buddyMood}
-        message={buddyMessage}
-        muted={muted}
-      />
-
-      {/* Mode Switcher + New Gemini Story Button */}
+      {/* Mode Switcher */}
       <div className="w-full max-w-3xl flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Reading mode">
           <button
@@ -360,18 +304,18 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
             }`}
           >
             <Users className="w-5 h-5" aria-hidden="true" />
-            <span>Paired Reading</span>
+            <span>Paired Reading (with Daddy)</span>
           </button>
         </div>
 
         <button
           type="button"
-          onClick={handleGenerateStory}
+          onClick={handleGeneratePassage}
           disabled={generating}
-          className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-5 rounded-2xl bg-[#EAE1FD] hover:bg-[#DFD2FC] border-2 border-[#B59DF0] text-[#45327A] font-bold text-base shadow-[0_4px_0_#B59DF0] cursor-pointer disabled:opacity-60"
+          className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-5 rounded-2xl bg-[#F3EEFE] hover:bg-[#EAE1FD] border-2 border-[#B59DF0] text-[#45327A] font-bold text-base shadow-[0_4px_0_#B59DF0] cursor-pointer disabled:opacity-60"
         >
           <Sparkles className="w-5 h-5" aria-hidden="true" />
-          <span>{generating ? 'Writing Story...' : 'New AI Story with My Words'}</span>
+          <span>{generating ? 'Writing Passage...' : 'New Passage with My Words'}</span>
         </button>
       </div>
 
@@ -381,15 +325,15 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
         </div>
       )}
 
-      {/* Story Book Card */}
+      {/* Passage Card */}
       <article className="w-full max-w-3xl bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] p-6 sm:p-8 shadow-[0_8px_0_#E8DFD1] space-y-6 text-left">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFE7DA] pb-4">
           <div className="flex items-center gap-2.5">
-            <BookOpen className="w-6 h-6 text-[#5F489E] shrink-0" aria-hidden="true" />
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#2D2A3E]">{story.title}</h2>
+            <BookOpen className="w-6 h-6 text-[#2E8B67] shrink-0" aria-hidden="true" />
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#2D2A3E]">{passage.title}</h2>
           </div>
-          {mode === 'ear' && (
-            isReadingAll ? (
+          {mode === 'ear' &&
+            (isReadingAll ? (
               <button
                 type="button"
                 onClick={handleStopEarReading}
@@ -405,13 +349,11 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
                 className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-6 rounded-2xl bg-[#C7E8FF] hover:bg-[#B2DEFC] border-2 border-[#86C7F7] text-[#1D4E75] font-bold text-base shadow-[0_4px_0_#86C7F7] cursor-pointer"
               >
                 <Headphones className="w-5 h-5" aria-hidden="true" />
-                <span>Play Story Aloud</span>
+                <span>Play Passage Aloud</span>
               </button>
-            )
-          )}
+            ))}
         </div>
 
-        {/* Mode A: Ear Reading */}
         {mode === 'ear' && (
           <div className="space-y-4 text-xl sm:text-2xl leading-[1.9] text-[#2D2A3E]">
             {sentences.map((sentence, sIdx) => {
@@ -430,10 +372,9 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
           </div>
         )}
 
-        {/* Mode B: Paired Reading */}
         {mode === 'paired' && (
           <div className="space-y-5">
-            {story.turns.map((turn, idx) => {
+            {passage.turns.map((turn, idx) => {
               const isParent = turn.role === 'parent';
               const isDone = completedTurnIndices.includes(idx);
               return (
@@ -451,25 +392,21 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
                         isParent ? 'text-[#1D4E75]' : 'text-[#1D543D]'
                       }`}
                     >
-                      {isParent ? 'Parent Turn (Longer Read)' : 'My Turn (Short & Clear)'}
+                      {isParent ? 'Daddy’s Turn (Longer Read)' : 'My Turn (Short & Decodable)'}
                     </span>
 
                     <div className="flex items-center gap-2">
-                      <ReadAloudButton
-                        textToSpeak={turn.text}
-                        label="Hear Turn"
-                        variant="soft"
-                      />
+                      <ReadAloudButton textToSpeak={turn.text} label="Hear Turn" variant="soft" />
                       <button
                         type="button"
                         onClick={() => toggleTurnDone(idx)}
-                        className={`squishy-press min-h-[56px] px-4 rounded-2xl border-2 font-bold text-base cursor-pointer ${
+                        className={`squishy-press min-h-[52px] px-4 rounded-2xl border-2 font-bold text-base cursor-pointer ${
                           isDone
                             ? 'bg-[#2E8B67] border-[#1A543D] text-white'
                             : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#2D2A3E]'
                         }`}
                       >
-                        {isDone ? 'Read!' : 'Done Turn'}
+                        {isDone ? 'Read!' : 'Mark Done'}
                       </button>
                     </div>
                   </div>
@@ -483,66 +420,67 @@ export const StoryLounge: React.FC<StoryLoungeProps> = ({
           </div>
         )}
 
-        {/* Story Spark Comprehension Mini-Quiz */}
-        {story.sparkQuestion && (
-          <section className="rounded-3xl bg-[#F6F1FF] border-2 border-[#C8B6F5] p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-[#45327A] font-bold text-lg sm:text-xl">
-                <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Story Spark Bonus (+10 Stars)</span>
-              </div>
-              <ReadAloudButton
-                textToSpeak={`${story.sparkQuestion.prompt} Options: ${story.sparkQuestion.options.join(', or ')}.`}
-                label="Hear Question"
-                variant="soft"
-              />
+        {/* Comprehension Check */}
+        <section className="rounded-3xl bg-[#F3EEFE] border-2 border-[#C8B6F5] p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="font-bold text-lg sm:text-xl text-[#45327A]">
+              Comprehension Check
             </div>
+            <ReadAloudButton
+              textToSpeak={`${passage.comprehension.prompt} Options: ${passage.comprehension.options.join(', or ')}.`}
+              label="Hear Question"
+              variant="soft"
+            />
+          </div>
 
-            <p className="text-lg font-bold text-[#2D2A3E]">{story.sparkQuestion.prompt}</p>
+          <p className="text-lg font-bold text-[#2D2A3E]">{passage.comprehension.prompt}</p>
 
-            {sparkSolved ? (
-              <div className="flex items-center gap-2.5 bg-[#D9F7EA] border-2 border-[#8AD9B8] text-[#1D543D] rounded-2xl px-4 py-3 font-bold text-base sm:text-lg animate-squish-pop">
-                <Check className="w-6 h-6 shrink-0" aria-hidden="true" />
-                <span>{story.sparkQuestion.celebration}</span>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {story.sparkQuestion.options.map((opt, idx) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => handleSparkOption(idx)}
-                    className={`squishy-press min-h-[60px] px-4 py-3 rounded-2xl bg-[#FFFDF9] hover:bg-[#EAE1FD] border-2 border-[#C8B6F5] text-[#2D2A3E] font-bold text-base text-left cursor-pointer ${
-                      wobbleSparkIdx === idx ? 'animate-gentle-wobble' : ''
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+          {compSolved ? (
+            <div className="flex items-center gap-2.5 bg-[#D9F7EA] border-2 border-[#8AD9B8] text-[#1D543D] rounded-2xl px-4 py-3 font-bold text-base sm:text-lg animate-squish-pop">
+              <Check className="w-6 h-6 shrink-0" aria-hidden="true" />
+              <span>{passage.comprehension.celebration}</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {passage.comprehension.options.map((opt, idx) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => handleCompOption(idx)}
+                  className={`squishy-press min-h-[60px] px-4 py-3 rounded-2xl bg-[#FFFDF9] hover:bg-[#EAE1FD] border-2 border-[#C8B6F5] text-[#2D2A3E] font-bold text-base text-left cursor-pointer ${
+                    wobbleCompIdx === idx ? 'animate-gentle-wobble' : ''
+                  }`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
 
-        <div className="pt-4 border-t border-[#EFE7DA] flex flex-wrap items-center justify-between gap-4">
+        <div className="pt-3 border-t border-[#EFE7DA] flex flex-wrap items-center justify-between gap-4">
           <p className="text-base text-[#5F5B74]">
-            {hasEngagedWithStory
-              ? 'Ready to celebrate your reading with a Mystery Stage Box!'
-              : 'Press Play Story Aloud or check off a turn first to unlock your Mystery Stage Box!'}
+            Listening with your ears and following along builds real reading fluency!
           </p>
-          <button
-            type="button"
-            disabled={!hasEngagedWithStory}
-            onClick={() => {
-              handleStopEarReading();
-              playSparkleChime(muted);
-              onStoryFinished(story.title);
-            }}
-            className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-7 py-3 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] disabled:bg-[#B8D9CB] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] disabled:shadow-none cursor-pointer"
-          >
-            <Star className="w-5 h-5 fill-[#FFE082] text-[#FFE082]" aria-hidden="true" />
-            <span>Finished Story! Open Mystery Box</span>
-          </button>
+          {markedRead ? (
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#D9F7EA] text-[#1D543D] font-bold">
+              <Check className="w-5 h-5" aria-hidden="true" />
+              <span>Passage Logged!</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                handleStopEarReading();
+                playSparkleChime(muted);
+                setMarkedRead(true);
+                onPassageCompleted(passage.title);
+              }}
+              className="squishy-press min-h-[56px] px-6 py-3 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-base sm:text-lg shadow-[0_4px_0_#1A543D] cursor-pointer"
+            >
+              Mark Passage Complete
+            </button>
+          )}
         </div>
       </article>
     </div>
