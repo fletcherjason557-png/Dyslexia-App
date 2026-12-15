@@ -1,7 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Blocks, Hand, Lightbulb, Sparkles, Star } from 'lucide-react';
+import {
+  ArrowRight,
+  Blocks,
+  BookOpen,
+  CheckCircle2,
+  Hand,
+  Keyboard,
+  Lightbulb,
+  Sparkles,
+} from 'lucide-react';
 import {
   PatternQuestion,
+  PhonicsSet,
   ROUND_SIZE,
   ScrambledTile,
   WordEntry,
@@ -14,7 +24,6 @@ import {
   scrambleWordTiles,
 } from '../utils/phonics';
 import type { BuilderMode } from '../utils/storage';
-import type { SquishyFinish } from '../utils/squishies';
 import { playSoftBoing, playSparkleChime, playSquishPop } from '../utils/sound';
 import { speakAloud } from '../utils/speech';
 import { pickEffortPraise } from '../utils/praise';
@@ -22,52 +31,48 @@ import { ReadAloudButton } from './ReadAloudButton';
 import { ConfettiBurst } from './ConfettiBurst';
 import { SquishyChecklist } from './SquishyChecklist';
 import { RainbowTraceCanvas } from './RainbowTraceCanvas';
-import { BuddyMood, SquishyBuddy } from './SquishyBuddy';
 
 interface PatternLabProps {
   words: WordEntry[];
   wordMastery: Record<string, WordMasteryRecord>;
   setName: string;
+  activeSetObj?: PhonicsSet;
   builderMode: BuilderMode;
-  onToggleBuilderMode: () => void;
-  buddyId: string;
-  buddyFriendship: number;
-  buddyAccessoryId?: string | null;
-  buddyFinish?: SquishyFinish;
+  onChangeBuilderMode: (mode: BuilderMode) => void;
   muted: boolean;
   onWordPracticed: (word: string, stats: { wobbles: number; hintsUsed: number }) => void;
-  onRoundComplete: (practicedWords: string[]) => void;
+  onLessonComplete: (practicedWords: string[]) => void;
+  onGoToReading: () => void;
+  onPlayNextRound: () => void;
 }
 
-type LabStep = 'squish' | 'trace' | 'build' | 'celebrate';
+type LabStep = 'rule_intro' | 'pattern' | 'trace' | 'build' | 'celebrate' | 'summary';
 
 const CUBE_COLORS = [
-  'bg-[#C7E8FF]/90 border-[#86C7F7] text-[#1D4E75] shadow-[0_8px_0_#86C7F7]',
-  'bg-[#D9F7EA]/90 border-[#8AD9B8] text-[#1D543D] shadow-[0_8px_0_#8AD9B8]',
-  'bg-[#EAE1FD]/90 border-[#B59DF0] text-[#45327A] shadow-[0_8px_0_#B59DF0]',
+  'bg-[#EDF6FF] border-[#86C7F7] text-[#1D4E75] shadow-[0_7px_0_#86C7F7]',
+  'bg-[#ECF9F2] border-[#8AD9B8] text-[#1D543D] shadow-[0_7px_0_#8AD9B8]',
+  'bg-[#F3EEFE] border-[#B59DF0] text-[#45327A] shadow-[0_7px_0_#B59DF0]',
 ];
 
 const TILE_PASTELS = [
-  'bg-[#C7E8FF] border-[#86C7F7] text-[#1D4E75] shadow-[0_6px_0_#86C7F7]',
-  'bg-[#EAE1FD] border-[#B59DF0] text-[#45327A] shadow-[0_6px_0_#B59DF0]',
-  'bg-[#FFE4D6] border-[#F5B08D] text-[#7A351D] shadow-[0_6px_0_#F5B08D]',
+  'bg-[#EDF6FF] border-[#86C7F7] text-[#1D4E75] shadow-[0_5px_0_#86C7F7]',
+  'bg-[#F3EEFE] border-[#B59DF0] text-[#45327A] shadow-[0_5px_0_#B59DF0]',
+  'bg-[#FFF4DC] border-[#E5B85C] text-[#6B4E12] shadow-[0_5px_0_#E5B85C]',
 ];
 
 export const PatternLab: React.FC<PatternLabProps> = ({
   words,
   wordMastery,
   setName,
+  activeSetObj,
   builderMode,
-  onToggleBuilderMode,
-  buddyId,
-  buddyFriendship,
-  buddyAccessoryId,
-  buddyFinish,
+  onChangeBuilderMode,
   muted,
   onWordPracticed,
-  onRoundComplete,
+  onLessonComplete,
+  onGoToReading,
+  onPlayNextRound,
 }) => {
-  // Capture adaptive round once per mount (keyed by roundId in App)
   const questions: PatternQuestion[] = useMemo(() => {
     const adaptiveEntries = buildAdaptiveRoundWords(words, wordMastery, ROUND_SIZE);
     return adaptiveEntries.map(({ entry, isReviewSparkle }) =>
@@ -77,29 +82,26 @@ export const PatternLab: React.FC<PatternLabProps> = ({
   }, [words]);
 
   const [wordIdx, setWordIdx] = useState(0);
-  const [step, setStep] = useState<LabStep>('squish');
+  const [step, setStep] = useState<LabStep>(activeSetObj ? 'rule_intro' : 'pattern');
+  const [showRuleDrawer, setShowRuleDrawer] = useState(false);
 
-  // Step A state
+  // Step 1 state
   const [wobblingOption, setWobblingOption] = useState<string | null>(null);
-  const [squishedOption, setSquishedOption] = useState<string | null>(null);
-  const [stepAHint, setStepAHint] = useState<string | null>(null);
+  const [matchedOption, setMatchedOption] = useState<string | null>(null);
+  const [step1Hint, setStep1Hint] = useState<string | null>(null);
 
-  // Step C state
+  // Step 3 state (Sound Boxes / Single Letters / Type Word)
   const [tiles, setTiles] = useState<ScrambledTile[]>([]);
   const [placedTileIds, setPlacedTileIds] = useState<string[]>([]);
   const [wobblingTileId, setWobblingTileId] = useState<string | null>(null);
   const [hintTileId, setHintTileId] = useState<string | null>(null);
-  const [stepCHint, setStepCHint] = useState<string | null>(null);
+  const [step3Hint, setStep3Hint] = useState<string | null>(null);
+  const [typedInput, setTypedInput] = useState('');
+  const [typeWobble, setTypeWobble] = useState(false);
 
-  // Quiet per-word adaptive tracking (never displayed as a score)
+  // Quiet adaptive mastery tracking
   const [wobbleCount, setWobbleCount] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
-
-  // Buddy live reaction
-  const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
-  const [buddyMessage, setBuddyMessage] = useState<string>(
-    'Let us spot the sneaky spelling team together! Tap Hear Word anytime.'
-  );
 
   const currentQuestion = questions[wordIdx];
   const targetWord = currentQuestion?.word ?? '';
@@ -111,34 +113,19 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       : currentQuestion.word.toLowerCase().split('');
   }, [currentQuestion, builderMode]);
 
-  // Reset per-word state when wordIdx changes
   useEffect(() => {
-    if (!currentQuestion) return;
-    setStep('squish');
-    setWobblingOption(null);
-    setSquishedOption(null);
-    setStepAHint(null);
-    setPlacedTileIds([]);
-    setWobblingTileId(null);
-    setHintTileId(null);
-    setStepCHint(null);
-    setWobbleCount(0);
-    setHintsUsed(0);
-    setBuddyMood('idle');
-    setBuddyMessage(
-      currentQuestion.isReviewSparkle
-        ? `Encore Replay! You have met "${currentQuestion.word}" before—let us power it up again!`
-        : `Listen closely for the pattern team inside "${currentQuestion.word}"!`
-    );
-    speakAloud(currentQuestion.word, 0.74);
-  }, [wordIdx, currentQuestion]);
+    if (!currentQuestion || step === 'rule_intro' || step === 'summary') return;
+    if (step === 'pattern') {
+      speakAloud(currentQuestion.word, 0.74);
+    }
+  }, [wordIdx, currentQuestion, step]);
 
-  // Build scrambled tiles whenever word or builderMode changes
   useEffect(() => {
     if (!currentQuestion) return;
     setPlacedTileIds([]);
     setHintTileId(null);
-    setStepCHint(null);
+    setStep3Hint(null);
+    setTypedInput('');
     if (builderMode === 'chunks') {
       setTiles(scrambleChunkTiles(currentQuestion.chunks, currentQuestion.pattern));
     } else {
@@ -146,9 +133,14 @@ export const PatternLab: React.FC<PatternLabProps> = ({
     }
   }, [currentQuestion, builderMode]);
 
-  // Gentle auto-glow hint in Step C if she pauses for 8 seconds
+  // Auto-glow hint after 8 seconds of pause in tile builder
   useEffect(() => {
-    if (step !== 'build' || expectedUnits.length === 0 || placedTileIds.length >= expectedUnits.length) {
+    if (
+      step !== 'build' ||
+      builderMode === 'type' ||
+      expectedUnits.length === 0 ||
+      placedTileIds.length >= expectedUnits.length
+    ) {
       return;
     }
     const remaining = tiles.filter((t) => !placedTileIds.includes(t.id));
@@ -157,20 +149,33 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       setHintTileId(nextId);
     }, 8000);
     return () => window.clearTimeout(timer);
-  }, [step, expectedUnits, placedTileIds, tiles]);
+  }, [step, builderMode, expectedUnits, placedTileIds, tiles]);
+
+  const resetForWord = (nextIdx: number) => {
+    setWordIdx(nextIdx);
+    setStep('pattern');
+    setWobblingOption(null);
+    setMatchedOption(null);
+    setStep1Hint(null);
+    setPlacedTileIds([]);
+    setWobblingTileId(null);
+    setHintTileId(null);
+    setStep3Hint(null);
+    setTypedInput('');
+    setWobbleCount(0);
+    setHintsUsed(0);
+  };
 
   if (!currentQuestion) return null;
 
-  const completedBubbles = step === 'celebrate' ? wordIdx + 1 : wordIdx;
+  const completedDots =
+    step === 'summary' ? questions.length : step === 'celebrate' ? wordIdx + 1 : wordIdx;
 
-  // Step A handler
   const handlePatternTap = (option: string) => {
-    if (step !== 'squish') return;
+    if (step !== 'pattern') return;
     if (option === currentQuestion.pattern) {
-      setSquishedOption(option);
-      setStepAHint(null);
-      setBuddyMood('cheer');
-      setBuddyMessage(`Starlight hit! "${currentQuestion.pattern}" completes "${targetWord}"! Now trace it in rainbow glow.`);
+      setMatchedOption(option);
+      setStep1Hint(null);
       playSparkleChime(muted);
       speakAloud(targetWord, 0.76);
       window.setTimeout(() => {
@@ -180,16 +185,20 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       playSoftBoing(muted);
       setWobbleCount((c) => c + 1);
       setWobblingOption(option);
-      setStepAHint(currentQuestion.hint);
-      setBuddyMood('encourage');
-      setBuddyMessage(`Nice try! ${currentQuestion.hint}`);
+      setStep1Hint(currentQuestion.hint);
       window.setTimeout(() => {
         setWobblingOption((prev) => (prev === option ? null : prev));
       }, 480);
     }
   };
 
-  // Step C handlers
+  const finishCurrentWord = () => {
+    playSparkleChime(muted);
+    speakAloud(targetWord, 0.78);
+    onWordPracticed(targetWord, { wobbles: wobbleCount, hintsUsed });
+    setStep('celebrate');
+  };
+
   const handleTileTap = (tile: ScrambledTile) => {
     if (step !== 'build' || placedTileIds.includes(tile.id)) return;
     const isRight = checkNextBuilderUnit(expectedUnits, placedTileIds.length, tile.letter);
@@ -197,35 +206,49 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       const nextPlaced = [...placedTileIds, tile.id];
       setPlacedTileIds(nextPlaced);
       setHintTileId(null);
-      setStepCHint(null);
-
+      setStep3Hint(null);
       if (nextPlaced.length === expectedUnits.length) {
-        playSparkleChime(muted);
-        speakAloud(targetWord, 0.78);
-        setBuddyMood('cheer');
-        setBuddyMessage(`Encore! +5 Honmoon Stars for building "${targetWord}"!`);
-        onWordPracticed(targetWord, { wobbles: wobbleCount, hintsUsed });
-        setStep('celebrate');
+        finishCurrentWord();
       } else {
         playSquishPop(muted);
-        setBuddyMood('idle');
       }
     } else {
       playSoftBoing(muted);
       setWobbleCount((c) => c + 1);
       setWobblingTileId(tile.id);
-      setStepCHint('Nice try! Listen to the next sound chunk, or tap Hint for a glow.');
-      setBuddyMood('encourage');
-      setBuddyMessage('Almost! Take a slow breath and tap Hint anytime for a golden stage glow.');
+      setStep3Hint('Good try! Listen to the next sound, or tap Hint for a glow.');
       window.setTimeout(() => {
         setWobblingTileId((prev) => (prev === tile.id ? null : prev));
       }, 480);
     }
   };
 
+  const handleTypeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = typedInput.trim().toLowerCase();
+    if (cleaned === targetWord.toLowerCase()) {
+      finishCurrentWord();
+    } else {
+      playSoftBoing(muted);
+      setWobbleCount((c) => c + 1);
+      setTypeWobble(true);
+      setStep3Hint(`Close! Listen to "${targetWord}" again — remember the "${currentQuestion.pattern}" team.`);
+      window.setTimeout(() => setTypeWobble(false), 450);
+    }
+  };
+
   const handleShowTileHint = () => {
     playSquishPop(muted);
     setHintsUsed((h) => h + 1);
+    if (builderMode === 'type') {
+      const revealCount = Math.min(targetWord.length, typedInput.trim().length + 1);
+      const prefix = targetWord.slice(0, revealCount);
+      setTypedInput(prefix);
+      setStep3Hint(`Hint: starts with "${prefix}" — ${currentQuestion.soundCue}`);
+      speakAloud(`${targetWord}. ${currentQuestion.soundCue}`, 0.78);
+      return;
+    }
+
     const remaining = tiles.filter((t) => !placedTileIds.includes(t.id));
     const nextId = findHintUnitTileId(expectedUnits, placedTileIds.length, remaining);
     setHintTileId(nextId);
@@ -235,125 +258,212 @@ export const PatternLab: React.FC<PatternLabProps> = ({
       const msg = isTeam
         ? `Look for the glowing "${nextUnit}" sound-team tile!`
         : `Look for the glowing "${nextUnit}" tile!`;
-      setStepCHint(msg);
-      setBuddyMood('encourage');
-      setBuddyMessage(isTeam ? currentQuestion.soundCue : msg);
-      speakAloud(isTeam ? `Next comes the ${nextUnit.split('').join(' ')} team in ${targetWord}` : `Next comes ${nextUnit} in ${targetWord}`, 0.78);
+      setStep3Hint(msg);
+      speakAloud(
+        isTeam
+          ? `Next comes the ${nextUnit.split('').join(' ')} team in ${targetWord}`
+          : `Next comes ${nextUnit} in ${targetWord}`,
+        0.78
+      );
     }
   };
 
   const handleAdvanceWord = () => {
     playSquishPop(muted);
     if (wordIdx + 1 >= questions.length) {
-      onRoundComplete(questions.map((q) => q.word));
+      onLessonComplete(questions.map((q) => q.word));
+      setStep('summary');
     } else {
-      setWordIdx((i) => i + 1);
+      resetForWord(wordIdx + 1);
     }
   };
 
-  const instructionMeta =
-    step === 'squish'
-      ? {
-          icon: <Sparkles className="w-6 h-6 text-[#2E8B67] shrink-0" aria-hidden="true" />,
-          text: 'Step 1 of 3: Tap the glowing stage block that completes this word.',
-        }
-      : step === 'trace'
-      ? {
-          icon: <Hand className="w-6 h-6 text-[#5F489E] shrink-0" aria-hidden="true" />,
-          text: `Step 2 of 3: Trace across "${targetWord}" in neon rainbow glow.`,
-        }
-      : step === 'build'
-      ? {
-          icon: <Blocks className="w-6 h-6 text-[#246A9E] shrink-0" aria-hidden="true" />,
-          text:
-            builderMode === 'chunks'
-              ? 'Step 3 of 3: Snap the sound-team tiles in order to build the word.'
-              : 'Step 3 of 3: Tap every single letter tile in order to build the word.',
-        }
-      : {
-          icon: <Sparkles className="w-6 h-6 text-[#8A6300] shrink-0" aria-hidden="true" />,
-          text: pickEffortPraise(wordIdx),
-        };
-
   return (
     <div className="relative py-4 flex flex-col items-center gap-5">
-      <ConfettiBurst active={step === 'celebrate'} />
+      <ConfettiBurst active={step === 'celebrate' || step === 'summary'} />
 
-      {/* 5 Squishy Bubbles Checklist */}
+      {/* Progress Header */}
       <div className="w-full flex flex-col items-center gap-2">
         <div className="flex flex-wrap items-center justify-center gap-2 text-base font-semibold text-[#5F5B74]">
           <span>
-            Pattern Lab · {setName} · Word {wordIdx + 1} of {questions.length}
+            Structured Lesson · {activeSetObj ? `Level ${activeSetObj.levelNumber}: ` : ''}
+            {setName}
+            {step !== 'rule_intro' && step !== 'summary'
+              ? ` · Word ${wordIdx + 1} of ${questions.length}`
+              : ''}
           </span>
-          {currentQuestion.isReviewSparkle && (
+          {currentQuestion.isReviewSparkle && step !== 'rule_intro' && step !== 'summary' && (
             <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-[#FFF0B3] border border-[#E5B85C] text-[#6B4E12] text-sm font-bold">
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              <span>Review Sparkle</span>
+              <span>Spaced Review</span>
             </span>
           )}
         </div>
         <SquishyChecklist
           total={questions.length}
-          completedCount={completedBubbles}
+          completedCount={completedDots}
           currentIndex={wordIdx}
+          label="Lesson Progress"
         />
       </div>
 
-      {/* Live Squishy Buddy Sidekick */}
-      <SquishyBuddy
-        buddyId={buddyId}
-        friendshipPoints={buddyFriendship}
-        accessoryId={buddyAccessoryId}
-        finish={buddyFinish}
-        mood={buddyMood}
-        message={buddyMessage}
-        muted={muted}
-      />
-
-      {/* Meaning & Context Strip (Picture cue + Spoken Sentence for homophones) */}
-      <div className="w-full max-w-2xl bg-[#FFFDF9] border-2 border-[#E5DDD0] rounded-3xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-left">
-        <div className="flex items-start gap-3.5">
-          <span
-            className="text-3xl sm:text-4xl leading-none select-none shrink-0 mt-0.5"
-            aria-hidden="true"
-          >
-            {currentQuestion.emoji}
-          </span>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              {instructionMeta.icon}
-              <p className="text-base sm:text-lg font-bold text-[#2D2A3E] leading-snug">
-                {instructionMeta.text}
-              </p>
+      {/* ===================== STEP 0: NESSY-STYLE EXPLICIT RULE LESSON ===================== */}
+      {step === 'rule_intro' && activeSetObj && (
+        <section className="w-full max-w-2xl bg-[#FFFDF9] border-3 border-[#8AD9B8] rounded-[2rem] p-6 sm:p-8 shadow-[0_8px_0_#8AD9B8] space-y-6 text-left">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-sm font-bold uppercase tracking-wider text-[#2E8B67]">
+                Learn the Rule First · Level {activeSetObj.levelNumber}
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#2D2A3E]">
+                {activeSetObj.ruleTitle}
+              </h2>
             </div>
-            <p className="text-base text-[#5F5B74] leading-relaxed">
-              &ldquo;{currentQuestion.sentence}&rdquo;
-            </p>
+            <ReadAloudButton
+              textToSpeak={`${activeSetObj.ruleTitle}. ${activeSetObj.ruleExplanation} Memory strategy: ${activeSetObj.mnemonic}`}
+              label="Hear Rule"
+              variant="primary"
+              rate={0.78}
+            />
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <ReadAloudButton
-            textToSpeak={targetWord}
-            label="Hear Word"
-            variant="primary"
-            rate={0.74}
-          />
-          <ReadAloudButton
-            textToSpeak={currentQuestion.sentence}
-            label="Sentence"
-            variant="soft"
-            rate={0.8}
-          />
-        </div>
-      </div>
 
-      {/* STEP A: SQUISH THE PATTERN */}
-      {step === 'squish' && (
+          <p className="text-lg sm:text-xl text-[#2D2A3E] leading-relaxed">
+            {activeSetObj.ruleExplanation}
+          </p>
+
+          {activeSetObj.exampleTransform && (
+            <div className="rounded-3xl bg-[#EDF6FF] border-2 border-[#96C7F2] p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="dyslexia-word text-2xl sm:text-3xl font-bold text-[#1D4E75]">
+                {activeSetObj.exampleTransform.before} → {activeSetObj.exampleTransform.after}
+              </div>
+              <span className="text-base font-semibold text-[#245C8A]">
+                {activeSetObj.exampleTransform.note}
+              </span>
+            </div>
+          )}
+
+          <div className="rounded-3xl bg-[#FFF4DC] border-2 border-[#E5B85C] p-5 space-y-1">
+            <div className="text-sm font-bold uppercase tracking-wider text-[#8A6300]">
+              Memory Strategy
+            </div>
+            <p className="text-lg font-bold text-[#5C410A]">{activeSetObj.mnemonic}</p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-sm font-bold uppercase tracking-wider text-[#5F5B74]">
+              Today&rsquo;s 5 Target Words (tap any word to hear it):
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {activeSetObj.words.map((w) => (
+                <button
+                  key={w.word}
+                  type="button"
+                  onClick={() => {
+                    playSquishPop(muted);
+                    speakAloud(w.word, 0.76);
+                  }}
+                  className="squishy-press min-h-[48px] px-4 rounded-2xl bg-[#ECF9F2] border-2 border-[#8AD9B8] text-[#1D543D] font-bold text-lg dyslexia-word cursor-pointer"
+                >
+                  {w.emoji} {w.word}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                playSparkleChime(muted);
+                setStep('pattern');
+              }}
+              className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-7 py-3 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] cursor-pointer"
+            >
+              <span>Start Practising 5 Words</span>
+              <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Active Word Context & Optional Rule Drawer */}
+      {step !== 'rule_intro' && step !== 'summary' && (
+        <>
+          <div className="w-full max-w-2xl bg-[#FFFDF9] border-2 border-[#E5DDD0] rounded-3xl px-5 py-4 space-y-3 text-left">
+            <div className="flex flex-col gap-3.5">
+              <div className="flex items-start gap-3.5">
+                <span className="text-3xl sm:text-4xl leading-none select-none shrink-0 mt-0.5" aria-hidden="true">
+                  {currentQuestion.emoji}
+                </span>
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-start gap-2 text-base sm:text-lg font-bold text-[#2D2A3E]">
+                    {step === 'pattern' && <Sparkles className="w-5 h-5 text-[#2E8B67] shrink-0 mt-1" />}
+                    {step === 'trace' && <Hand className="w-5 h-5 text-[#5F489E] shrink-0 mt-1" />}
+                    {step === 'build' && <Blocks className="w-5 h-5 text-[#246A9E] shrink-0 mt-1" />}
+                    <span>
+                      {step === 'pattern'
+                        ? 'Step 1 of 3: Choose the spelling pattern that completes this word.'
+                        : step === 'trace'
+                        ? `Step 2 of 3: Trace across "${targetWord}" to lock the pattern in memory.`
+                        : step === 'build'
+                        ? builderMode === 'chunks'
+                          ? 'Step 3 of 3: Snap the sound boxes in order.'
+                          : builderMode === 'letters'
+                          ? 'Step 3 of 3: Tap each letter tile in order.'
+                          : `Step 3 of 3: Type "${targetWord}" using the keyboard.`
+                        : pickEffortPraise(wordIdx)}
+                    </span>
+                  </div>
+                  <p className="text-base text-[#5F5B74] leading-relaxed">
+                    &ldquo;{currentQuestion.sentence}&rdquo;
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1 border-t border-[#EFE7DB]">
+                <ReadAloudButton
+                  textToSpeak={targetWord}
+                  label="Hear Word"
+                  variant="primary"
+                  rate={0.74}
+                />
+                <ReadAloudButton
+                  textToSpeak={currentQuestion.sentence}
+                  label="Sentence"
+                  variant="soft"
+                  rate={0.8}
+                />
+                {activeSetObj && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSquishPop(muted);
+                      setShowRuleDrawer((v) => !v);
+                    }}
+                    className="squishy-press min-h-[52px] px-4 rounded-2xl bg-[#FFF4DC] border-2 border-[#E5B85C] text-[#6B4E12] font-bold text-sm cursor-pointer"
+                  >
+                    {showRuleDrawer ? 'Hide Rule' : 'Strategy Tip'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {showRuleDrawer && activeSetObj && (
+              <div className="rounded-2xl bg-[#FFF9E8] border border-[#E5B85C] px-4 py-3 text-base text-[#5C410A]">
+                <strong>{activeSetObj.ruleTitle}:</strong> {activeSetObj.mnemonic}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* ===================== STEP 1: PATTERN RECOGNITION ===================== */}
+      {step === 'pattern' && (
         <div className="w-full max-w-2xl flex flex-col items-center gap-6">
           <div className="w-full bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] px-6 py-10 shadow-[0_8px_0_#E8DFD1] text-center">
             <div className="dyslexia-word text-4xl sm:text-6xl font-bold text-[#2D2A3E] flex items-center justify-center flex-wrap gap-1">
               {currentQuestion.before && <span>{currentQuestion.before}</span>}
-              {squishedOption ? (
+              {matchedOption ? (
                 <span className="inline-flex items-center justify-center px-4 py-1 mx-1 rounded-2xl bg-[#D9F7EA] border-2 border-[#8AD9B8] text-[#1D543D] animate-squish-pop">
                   {currentQuestion.pattern}
                 </span>
@@ -372,174 +482,199 @@ export const PatternLab: React.FC<PatternLabProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 w-full">
             {currentQuestion.options.map((option, idx) => {
               const isWobbling = wobblingOption === option;
-              const isSquished = squishedOption === option;
+              const isMatched = matchedOption === option;
               return (
                 <button
                   key={option}
                   type="button"
                   onClick={() => handlePatternTap(option)}
                   aria-label={`Pattern option ${option}`}
-                  className={`squishy-press relative flex items-center justify-center min-h-[104px] px-6 py-5 rounded-[1.75rem] border-3 text-3xl sm:text-4xl font-bold dyslexia-word cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
+                  className={`squishy-press flex items-center justify-center min-h-[100px] px-6 py-5 rounded-[1.75rem] border-3 text-3xl sm:text-4xl font-bold dyslexia-word cursor-pointer focus-visible:outline-3 focus-visible:outline-[#2E6F5E] ${
                     CUBE_COLORS[idx % CUBE_COLORS.length]
                   } ${isWobbling ? 'animate-gentle-wobble opacity-85' : ''} ${
-                    isSquished ? 'animate-squish-pop ring-4 ring-[#8AD9B8]' : ''
+                    isMatched ? 'animate-squish-pop ring-4 ring-[#8AD9B8]' : ''
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-2.5 left-5 right-5 h-3 rounded-full bg-white/55"
-                  />
                   <span>{option}</span>
                 </button>
               );
             })}
           </div>
 
-          {stepAHint && (
+          {step1Hint && (
             <div className="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#FFF4DC] border-2 border-[#E5B85C] rounded-3xl px-6 py-4 text-left">
-              <p className="text-lg font-medium text-[#6B4E12]">Good try! {stepAHint}</p>
-              <ReadAloudButton textToSpeak={stepAHint} label="Hear Hint" variant="soft" />
+              <p className="text-lg font-medium text-[#6B4E12]">Good try! {step1Hint}</p>
+              <ReadAloudButton textToSpeak={step1Hint} label="Hear Hint" variant="soft" />
             </div>
           )}
         </div>
       )}
 
-      {/* STEP B: SENSORY RAINBOW TRACE */}
+      {/* ===================== STEP 2: MULTISENSORY RAINBOW TRACE ===================== */}
       {step === 'trace' && (
         <RainbowTraceCanvas
           word={targetWord}
           pattern={currentQuestion.pattern}
           soundCue={currentQuestion.soundCue}
           muted={muted}
-          onComplete={() => {
-            setBuddyMood('idle');
-            setBuddyMessage(
-              builderMode === 'chunks'
-                ? 'Now snap the colour-coded sound boxes in order! Green tiles keep sound teams together.'
-                : 'Letter Challenge! Tap each letter in order to spell the word.'
-            );
-            setStep('build');
-          }}
+          onComplete={() => setStep('build')}
         />
       )}
 
-      {/* STEP C: SOUND-BOX CHUNK BUILDER (with Single-Letter Toggle) */}
+      {/* ===================== STEP 3: ENCODING (SOUND BOXES / LETTERS / TYPE) ===================== */}
       {step === 'build' && (
         <div className="w-full max-w-2xl flex flex-col items-center gap-6">
-          {/* Mode Switcher: Sound Chunks vs Single Letters */}
+          {/* 3 Encoding Modes */}
           <div className="w-full flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm sm:text-base font-semibold text-[#5F5B74]">
-              {builderMode === 'chunks'
-                ? 'Sound-Box Mode: green tiles keep spelling teams together!'
-                : 'Single-Letter Challenge: build one letter at a time!'}
+              Choose encoding style:
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                playSquishPop(muted);
-                onToggleBuilderMode();
-              }}
-              className="squishy-press min-h-[48px] px-4 rounded-2xl bg-[#FFFDF9] hover:bg-[#F5EFE6] border-2 border-[#DFD6C7] text-[#45327A] font-bold text-sm sm:text-base cursor-pointer"
-            >
-              Switch to {builderMode === 'chunks' ? 'Single Letters' : 'Sound Boxes'}
-            </button>
-          </div>
-
-          {/* Elkonin Sound-Box Answer Slots */}
-          <div className="w-full bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] px-5 py-8 shadow-[0_8px_0_#E8DFD1]">
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              {expectedUnits.map((unit, slotIdx) => {
-                const placedId = placedTileIds[slotIdx];
-                const placedTile = placedId ? tiles.find((t) => t.id === placedId) : null;
-                const isCurrent = slotIdx === placedTileIds.length;
-                const isTeamSlot = unit.length > 1;
-                return (
-                  <div
-                    key={`${builderMode}-${slotIdx}`}
-                    className={`min-h-[68px] sm:min-h-[76px] px-4 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl font-bold dyslexia-word ${
-                      isTeamSlot ? 'min-w-[104px] sm:min-w-[124px]' : 'min-w-[58px] sm:min-w-[66px]'
-                    } ${
-                      placedTile
-                        ? 'bg-[#D9F7EA] border-3 border-[#8AD9B8] text-[#1D543D] animate-squish-pop'
-                        : isCurrent
-                        ? 'bg-[#FFF4DC] border-3 border-dashed border-[#E5B85C] text-[#A1761D]'
-                        : isTeamSlot
-                        ? 'bg-[#ECF9F2] border-2 border-dashed border-[#8AD9B8] text-[#8AD9B8]'
-                        : 'bg-[#F7F1E7] border-2 border-[#DFD6C7] text-[#B5AEC4]'
-                    }`}
-                  >
-                    {placedTile ? placedTile.letter : isTeamSlot ? '•••' : ''}
-                  </div>
-                );
-              })}
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Encoding mode">
+              {(
+                [
+                  { id: 'chunks' as BuilderMode, label: 'Sound Boxes' },
+                  { id: 'letters' as BuilderMode, label: 'Single Letters' },
+                  { id: 'type' as BuilderMode, label: 'Type Word' },
+                ]
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    playSquishPop(muted);
+                    onChangeBuilderMode(m.id);
+                  }}
+                  aria-pressed={builderMode === m.id}
+                  className={`squishy-press min-h-[46px] px-4 rounded-2xl border-2 font-bold text-sm sm:text-base cursor-pointer ${
+                    builderMode === m.id
+                      ? 'bg-[#2E8B67] border-[#1A543D] text-white'
+                      : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#2D2A3E]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Tactile Scrambled Sound / Letter Tiles */}
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            {tiles.map((tile, idx) => {
-              const used = placedTileIds.includes(tile.id);
-              const isWobbling = wobblingTileId === tile.id;
-              const isHinted = hintTileId === tile.id;
-              const isTeam = Boolean(tile.isPattern && tile.letter.length > 1);
-              return (
-                <button
-                  key={tile.id}
-                  type="button"
-                  disabled={used}
-                  onClick={() => handleTileTap(tile)}
-                  aria-label={isTeam ? `Sound team ${tile.letter}` : `Letter ${tile.letter}`}
-                  className={`squishy-press relative min-h-[72px] sm:min-h-[80px] px-5 rounded-3xl border-3 text-3xl sm:text-4xl font-bold dyslexia-word cursor-pointer focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
-                    isTeam
-                      ? 'min-w-[96px] bg-[#D9F7EA] border-[#52B788] text-[#1D543D] shadow-[0_6px_0_#52B788]'
-                      : `min-w-[68px] sm:min-w-[76px] ${TILE_PASTELS[idx % TILE_PASTELS.length]}`
-                  } ${used ? 'opacity-20 scale-90 cursor-default shadow-none' : ''} ${
-                    isWobbling ? 'animate-gentle-wobble' : ''
-                  } ${isHinted ? 'animate-hint-pulse ring-4 ring-[#F5C443]' : ''}`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-2 left-3 right-3 h-2.5 rounded-full bg-white/50"
-                  />
-                  <span>{tile.letter}</span>
-                </button>
-              );
-            })}
-          </div>
+          {builderMode !== 'type' ? (
+            <>
+              {/* Elkonin Sound-Box Slots */}
+              <div className="w-full bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] px-5 py-8 shadow-[0_8px_0_#E8DFD1]">
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  {expectedUnits.map((unit, slotIdx) => {
+                    const placedId = placedTileIds[slotIdx];
+                    const placedTile = placedId ? tiles.find((t) => t.id === placedId) : null;
+                    const isCurrent = slotIdx === placedTileIds.length;
+                    const isTeamSlot = unit.length > 1;
+                    return (
+                      <div
+                        key={`${builderMode}-${slotIdx}`}
+                        className={`min-h-[68px] sm:min-h-[76px] px-4 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl font-bold dyslexia-word ${
+                          isTeamSlot ? 'min-w-[104px] sm:min-w-[124px]' : 'min-w-[58px] sm:min-w-[66px]'
+                        } ${
+                          placedTile
+                            ? 'bg-[#D9F7EA] border-3 border-[#8AD9B8] text-[#1D543D] animate-squish-pop'
+                            : isCurrent
+                            ? 'bg-[#FFF4DC] border-3 border-dashed border-[#E5B85C] text-[#A1761D]'
+                            : isTeamSlot
+                            ? 'bg-[#ECF9F2] border-2 border-dashed border-[#8AD9B8] text-[#8AD9B8]'
+                            : 'bg-[#F7F1E7] border-2 border-[#DFD6C7] text-[#B5AEC4]'
+                        }`}
+                      >
+                        {placedTile ? placedTile.letter : isTeamSlot ? '•••' : ''}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={handleShowTileHint}
-              className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-6 py-3 rounded-2xl bg-[#FFF0B3] hover:bg-[#FFE794] border-2 border-[#E5B85C] text-[#6B4E12] font-bold text-lg shadow-[0_4px_0_#E5B85C] cursor-pointer"
+              {/* Scrambled Tiles */}
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                {tiles.map((tile, idx) => {
+                  const used = placedTileIds.includes(tile.id);
+                  const isWobbling = wobblingTileId === tile.id;
+                  const isHinted = hintTileId === tile.id;
+                  const isTeam = Boolean(tile.isPattern && tile.letter.length > 1);
+                  return (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      disabled={used}
+                      onClick={() => handleTileTap(tile)}
+                      aria-label={isTeam ? `Sound team ${tile.letter}` : `Letter ${tile.letter}`}
+                      className={`squishy-press min-h-[72px] sm:min-h-[80px] px-5 rounded-3xl border-3 text-3xl sm:text-4xl font-bold dyslexia-word cursor-pointer focus-visible:outline-3 focus-visible:outline-[#2E6F5E] ${
+                        isTeam
+                          ? 'min-w-[96px] bg-[#D9F7EA] border-[#52B788] text-[#1D543D] shadow-[0_6px_0_#52B788]'
+                          : `min-w-[68px] sm:min-w-[76px] ${TILE_PASTELS[idx % TILE_PASTELS.length]}`
+                      } ${used ? 'opacity-20 scale-90 cursor-default shadow-none' : ''} ${
+                        isWobbling ? 'animate-gentle-wobble' : ''
+                      } ${isHinted ? 'animate-hint-pulse ring-4 ring-[#F5C443]' : ''}`}
+                    >
+                      <span>{tile.letter}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            /* Nessy Fingers-inspired Keyboard Typing Recall */
+            <form
+              onSubmit={handleTypeSubmit}
+              className={`w-full bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] p-6 sm:p-8 shadow-[0_8px_0_#E8DFD1] space-y-5 text-center ${
+                typeWobble ? 'animate-gentle-wobble' : ''
+              }`}
             >
-              <Lightbulb className="w-6 h-6" aria-hidden="true" />
-              <span>Hint</span>
-            </button>
-          </div>
+              <div className="inline-flex items-center gap-2 text-base font-bold text-[#1D4E75]">
+                <Keyboard className="w-5 h-5" aria-hidden="true" />
+                <span>Listen and type the whole word ({targetWord.length} letters):</span>
+              </div>
+              <input
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                value={typedInput}
+                onChange={(e) => setTypedInput(e.target.value)}
+                placeholder="Type here..."
+                aria-label={`Type the word ${targetWord}`}
+                className="w-full max-w-md mx-auto block min-h-[72px] px-5 rounded-2xl bg-[#FDF8F0] border-3 border-[#86C7F7] focus:border-[#2E8B67] focus:outline-none text-3xl sm:text-4xl font-bold text-center dyslexia-word text-[#2D2A3E]"
+              />
+              <button
+                type="submit"
+                className="squishy-press min-h-[56px] px-8 py-3 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] cursor-pointer"
+              >
+                Check Spelling
+              </button>
+            </form>
+          )}
 
-          {stepCHint && (
+          <button
+            type="button"
+            onClick={handleShowTileHint}
+            className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-6 py-3 rounded-2xl bg-[#FFF0B3] hover:bg-[#FFE794] border-2 border-[#E5B85C] text-[#6B4E12] font-bold text-lg shadow-[0_4px_0_#E5B85C] cursor-pointer"
+          >
+            <Lightbulb className="w-6 h-6" aria-hidden="true" />
+            <span>Hint</span>
+          </button>
+
+          {step3Hint && (
             <div className="w-full bg-[#FFF4DC] border-2 border-[#E5B85C] rounded-3xl px-6 py-4 text-left">
-              <p className="text-lg font-medium text-[#6B4E12]">{stepCHint}</p>
+              <p className="text-lg font-medium text-[#6B4E12]">{step3Hint}</p>
             </div>
           )}
         </div>
       )}
 
-      {/* EFFORT PRAISE CELEBRATION */}
+      {/* ===================== WORD COMPLETE CELEBRATION ===================== */}
       {step === 'celebrate' && (
         <div className="w-full max-w-2xl bg-[#D9F7EA] border-3 border-[#8AD9B8] rounded-[2rem] p-7 shadow-[0_8px_0_#8AD9B8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 text-left animate-squish-pop">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2.5">
               <span className="text-3xl" aria-hidden="true">
                 {currentQuestion.emoji}
               </span>
               <span className="text-2xl font-bold text-[#1D543D]">
-                You built &ldquo;{targetWord}&rdquo;!
-              </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FFF4DC] border border-[#E5B85C] text-[#6B4E12] text-sm font-bold">
-                <Star className="w-4 h-4 fill-[#F5B82E] text-[#C98A0C]" aria-hidden="true" />
-                <span>+5 Stars</span>
+                Well done! &ldquo;{targetWord}&rdquo;
               </span>
             </div>
             <p className="text-lg text-[#207251]">{pickEffortPraise(wordIdx)}</p>
@@ -550,9 +685,62 @@ export const PatternLab: React.FC<PatternLabProps> = ({
             onClick={handleAdvanceWord}
             className="squishy-press min-h-[56px] px-7 py-3 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {wordIdx + 1 >= questions.length ? 'Open Mystery Box!' : 'Next Word'}
+            {wordIdx + 1 >= questions.length ? 'Finish Lesson' : 'Next Word'}
           </button>
         </div>
+      )}
+
+      {/* ===================== LESSON COMPLETE SUMMARY ===================== */}
+      {step === 'summary' && (
+        <section className="w-full max-w-2xl bg-[#FFFDF9] border-3 border-[#6AC79F] rounded-[2rem] p-7 sm:p-9 shadow-[0_8px_0_#6AC79F] space-y-6 text-left animate-squish-pop">
+          <div className="flex items-center gap-3 text-[#1D543D]">
+            <CheckCircle2 className="w-9 h-9 text-[#2E8B67] shrink-0" aria-hidden="true" />
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold">Lesson Complete!</h2>
+              <p className="text-lg text-[#24664B]">
+                You worked through all 5 words in <strong>{setName}</strong>. Every minute counts toward your next £1.00!
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {questions.map((q) => (
+              <button
+                key={q.word}
+                type="button"
+                onClick={() => speakAloud(q.word, 0.78)}
+                className="squishy-press min-h-[48px] px-4 rounded-2xl bg-[#D9F7EA] border border-[#8AD9B8] text-[#1D543D] font-bold text-lg dyslexia-word cursor-pointer"
+              >
+                {q.emoji} {q.word}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                playSquishPop(muted);
+                onPlayNextRound();
+              }}
+              className="squishy-press min-h-[56px] px-6 py-3 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_4px_0_#1A543D] cursor-pointer"
+            >
+              Practise Again
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playSquishPop(muted);
+                onGoToReading();
+              }}
+              className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-6 py-3 rounded-2xl bg-[#EDF6FF] hover:bg-[#DCEEFF] border-2 border-[#86C7F7] text-[#1D4E75] font-bold text-lg shadow-[0_4px_0_#86C7F7] cursor-pointer"
+            >
+              <BookOpen className="w-5 h-5" aria-hidden="true" />
+              <span>Read a Matching Passage</span>
+            </button>
+          </div>
+        </section>
       )}
     </div>
   );

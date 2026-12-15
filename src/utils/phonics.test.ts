@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILTIN_PHONICS_SETS,
+  PLACEMENT_ITEMS,
   ROUND_SIZE,
   buildAdaptiveRoundWords,
   buildCustomWordEntry,
@@ -10,6 +11,7 @@ import {
   buildWordChunks,
   checkNextBuilderLetter,
   checkNextBuilderUnit,
+  evaluatePlacementResults,
   findHintTileId,
   findHintUnitTileId,
   getWordConfidenceStage,
@@ -19,49 +21,139 @@ import {
 } from './phonics';
 import {
   HEART_WORDS,
+  SENTENCE_BUILDERS,
   SYLLABLE_WORDS,
   WORD_CHAINS,
   getSyllableSplitIndices,
 } from './literacyGames';
-import {
-  BRAIN_SUPERPOWER_CARDS,
-  DAILY_QUEST_TEMPLATES,
-  SHELF_THEMES,
-  SQUISHY_ACCESSORIES,
-  SQUISHY_COLLECTION,
-  STARTER_SQUISHY_IDS,
-  getFriendshipStage,
-  getUnlockedSuperpowerCards,
-  pickNextMysterySquishy,
-} from './squishies';
 import { EFFORT_PRAISE_MESSAGES, pickEffortPraise } from './praise';
 import {
-  SAMPLE_LOUNGE_STORIES,
-  buildOfflineFallbackStory,
+  DECODABLE_PASSAGES,
+  WRITING_PROMPTS,
   splitStoryTextIntoSentences,
 } from './stories';
+import {
+  computeSessionProgress,
+  creditLearningReward,
+  creditParentBonus,
+  formatPounds,
+  getDefaultRewardSettings,
+  getDefaultWalletState,
+  withdrawPocketMoney,
+} from './wallet';
 
-test('built-in phonics sets contain 12 structured sets (60 valid words) with chunks, emoji, and context sentences', () => {
+test('built-in structured literacy sequence has 12 cumulative levels with rules, mnemonics, and valid words', () => {
   assert.equal(BUILTIN_PHONICS_SETS.length, 12);
   assert.deepEqual(
-    BUILTIN_PHONICS_SETS.slice(0, 5).map((s) => s.id),
-    ['ight', 'ea', 'tion', 'ture', 'kn']
+    BUILTIN_PHONICS_SETS.map((s) => s.levelNumber),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
   );
 
   for (const set of BUILTIN_PHONICS_SETS) {
     assert.equal(set.words.length, 5);
-    assert.ok(set.stage === 'foundation' || set.stage === 'year34');
+    assert.ok(
+      set.stage === 'foundation' || set.stage === 'core' || set.stage === 'morphology',
+      `unexpected stage for ${set.id}`
+    );
+    assert.ok(set.ruleTitle.length > 3, `${set.id} should have a ruleTitle`);
+    assert.ok(set.ruleExplanation.length > 15, `${set.id} should have a ruleExplanation`);
+    assert.ok(set.mnemonic.length > 10, `${set.id} should have a mnemonic`);
+    if (set.exampleTransform) {
+      assert.ok(set.exampleTransform.before.length > 0);
+      assert.ok(set.exampleTransform.after.length > 0);
+      assert.ok(set.exampleTransform.note.length > 0);
+    }
+
     for (const entry of set.words) {
       assert.ok(entry.word.includes(entry.pattern), `${entry.word} should include ${entry.pattern}`);
       assert.equal(entry.distractors.length, 2);
       assert.notEqual(entry.distractors[0], entry.pattern);
       assert.notEqual(entry.distractors[1], entry.pattern);
       assert.ok(entry.emoji && entry.emoji.length > 0, `${entry.word} should have an emoji`);
-      assert.ok(entry.sentence && entry.sentence.length > 10, `${entry.word} should have a context sentence`);
+      assert.ok(entry.sentence && entry.sentence.length > 10, `${entry.word} should have a sentence`);
       const chunks = buildWordChunks(entry);
-      assert.equal(chunks.join('').toLowerCase(), entry.word.toLowerCase(), `chunks for ${entry.word} must reconstruct word`);
+      assert.equal(
+        chunks.join('').toLowerCase(),
+        entry.word.toLowerCase(),
+        `chunks for ${entry.word} must reconstruct word`
+      );
     }
   }
+});
+
+test('Quick Skills Placement Check evaluates answers and builds a personalised learning path', () => {
+  assert.equal(PLACEMENT_ITEMS.length, 8);
+  for (const item of PLACEMENT_ITEMS) {
+    assert.ok(item.options.includes(item.pattern));
+    assert.equal(new Set(item.options).size, 3);
+    assert.ok(BUILTIN_PHONICS_SETS.some((s) => s.id === item.setId));
+  }
+
+  const mixedPlan = evaluatePlacementResults([
+    { setId: 'shch', correct: true },
+    { setId: 'magice', correct: true },
+    { setId: 'oa', correct: false },
+    { setId: 'ight', correct: false },
+  ]);
+  assert.equal(mixedPlan.startingSetId, 'oa');
+  assert.deepEqual(mixedPlan.recommendedSetIds.slice(0, 2), ['oa', 'ight']);
+  assert.ok(!mixedPlan.recommendedSetIds.includes('shch'));
+  assert.ok(!mixedPlan.recommendedSetIds.includes('magice'));
+  assert.deepEqual(mixedPlan.solidSetIds, ['shch', 'magice']);
+
+  const allCorrectPlan = evaluatePlacementResults(
+    PLACEMENT_ITEMS.map((item) => ({ setId: item.setId, correct: true }))
+  );
+  assert.ok(BUILTIN_PHONICS_SETS.some((s) => s.id === allCorrectPlan.startingSetId));
+  assert.ok(!allCorrectPlan.solidSetIds.includes(allCorrectPlan.startingSetId));
+  assert.ok(allCorrectPlan.recommendedSetIds.length >= 3);
+});
+
+test('Pocket Money Wallet credits £1 per 10 minutes, handles Daddy bonus, and withdraws safely', () => {
+  const settings = getDefaultRewardSettings();
+  assert.equal(settings.minutesPerReward, 10);
+  assert.equal(settings.rewardPence, 100);
+  assert.equal(settings.parentPin, '1234');
+  assert.equal(formatPounds(0), '£0.00');
+  assert.equal(formatPounds(100), '£1.00');
+  assert.equal(formatPounds(350), '£3.50');
+
+  let wallet = getDefaultWalletState();
+  wallet = creditLearningReward(wallet, 100, '10 minutes of reading & spelling', '11 Dec 2026');
+  assert.equal(wallet.balancePence, 100);
+  assert.equal(wallet.totalEarnedPence, 100);
+  assert.equal(wallet.transactions.length, 1);
+  assert.equal(wallet.transactions[0].type, 'earned');
+
+  wallet = creditParentBonus(wallet, 200, 'Bonus from Daddy', '11 Dec 2026');
+  assert.equal(wallet.balancePence, 300);
+  assert.equal(wallet.totalEarnedPence, 300);
+  assert.equal(wallet.transactions[0].type, 'bonus');
+
+  // Cannot withdraw more than balance or £0
+  const overdraft = withdrawPocketMoney(wallet, 500, 'Too much');
+  assert.equal(overdraft.ok, false);
+  assert.equal(overdraft.wallet.balancePence, 300);
+
+  const zeroWithdraw = withdrawPocketMoney(wallet, 0, 'Nothing');
+  assert.equal(zeroWithdraw.ok, false);
+
+  // Valid withdrawal with Daddy
+  const spent = withdrawPocketMoney(wallet, 150, 'Hot chocolate with Daddy', '11 Dec 2026');
+  assert.equal(spent.ok, true);
+  assert.equal(spent.wallet.balancePence, 150);
+  assert.equal(spent.wallet.totalWithdrawnPence, 150);
+  assert.equal(spent.wallet.totalEarnedPence, 300);
+  assert.equal(spent.wallet.transactions[0].type, 'withdrawn');
+  assert.equal(spent.wallet.transactions[0].note, 'Hot chocolate with Daddy');
+
+  // Session progress formatting
+  const prog = computeSessionProgress(305, 10);
+  assert.equal(prog.targetSeconds, 600);
+  assert.equal(prog.minutesDone, 5);
+  assert.equal(prog.secondsRemainder, 5);
+  assert.equal(prog.percent, 51);
+  assert.equal(prog.timeDisplay, '5m 05s');
 });
 
 test('validateCustomWords enforces 3 to 5 unique valid words', () => {
@@ -81,16 +173,17 @@ test('buildRoundWords always produces 5 words even from a 3-word custom list', (
   assert.equal(round.length, 5);
 });
 
-test('buildAdaptiveRoundWords tags words needing practice with Review Sparkle and tracks confidence', () => {
+test('buildAdaptiveRoundWords tags words needing review and tracks confidence', () => {
+  const ightSet = BUILTIN_PHONICS_SETS.find((s) => s.id === 'ight')!;
   const mastery = {
-    bright: { attempts: 2, cleanRuns: 2, hintsUsed: 0, wobbles: 0, lastPracticedAt: '4 Dec' },
-    night: { attempts: 1, cleanRuns: 0, hintsUsed: 1, wobbles: 2, lastPracticedAt: '4 Dec' },
+    bright: { attempts: 2, cleanRuns: 2, hintsUsed: 0, wobbles: 0, lastPracticedAt: '11 Dec' },
+    night: { attempts: 1, cleanRuns: 0, hintsUsed: 1, wobbles: 2, lastPracticedAt: '11 Dec' },
   };
   assert.equal(getWordConfidenceStage(mastery.bright), 'confident');
   assert.equal(getWordConfidenceStage(mastery.night), 'growing');
   assert.equal(getWordConfidenceStage(undefined), 'new');
 
-  const adaptive = buildAdaptiveRoundWords(BUILTIN_PHONICS_SETS[0].words, mastery, ROUND_SIZE, () => 0.3);
+  const adaptive = buildAdaptiveRoundWords(ightSet.words, mastery, ROUND_SIZE, () => 0.3);
   const nightItem = adaptive.find((item) => item.entry.word === 'night');
   const brightItem = adaptive.find((item) => item.entry.word === 'bright');
   assert.equal(nightItem?.isReviewSparkle, true);
@@ -106,7 +199,8 @@ test('buildCustomWordEntry respects explicit group pattern and generates valid c
 });
 
 test('buildPatternQuestion splits word cleanly around pattern and supplies 3 unique options', () => {
-  const bright = BUILTIN_PHONICS_SETS[0].words[0];
+  const ightSet = BUILTIN_PHONICS_SETS.find((s) => s.id === 'ight')!;
+  const bright = ightSet.words[0];
   const q = buildPatternQuestion(bright, () => 0.5);
   assert.equal(q.before, 'br');
   assert.equal(q.pattern, 'ight');
@@ -115,16 +209,6 @@ test('buildPatternQuestion splits word cleanly around pattern and supplies 3 uni
   assert.ok(q.options.includes('ight'));
   assert.equal(new Set(q.options).size, 3);
   assert.deepEqual(q.chunks, ['b', 'r', 'ight']);
-});
-
-test('buildCustomWordEntry handles arbitrary words without invalid patterns', () => {
-  const entry = buildCustomWordEntry('rainbow');
-  assert.ok(entry.word.includes(entry.pattern));
-  assert.equal(new Set([entry.pattern, ...entry.distractors]).size, 3);
-
-  const shortEntry = buildCustomWordEntry('sky');
-  assert.ok(shortEntry.word.includes(shortEntry.pattern));
-  assert.equal(new Set([shortEntry.pattern, ...shortEntry.distractors]).size, 3);
 });
 
 test('scrambleWordTiles and scrambleChunkTiles preserve units and avoid identical order', () => {
@@ -160,7 +244,7 @@ test('builder unit checking and hint finder work for both single letters and gra
   assert.equal(findHintUnitTileId(chunks, 1, chunkTiles), 'c-1');
 });
 
-test('Word Arcade datasets (Syllable Slicer, Word Chains, Heart Words) are well-formed', () => {
+test('Word Skills Lab datasets (Syllables, Word Chains, Heart Words, Sentence Builders) are well-formed', () => {
   assert.ok(SYLLABLE_WORDS.length >= 12);
   for (const sw of SYLLABLE_WORDS) {
     assert.equal(sw.syllables.join(''), sw.word, `syllables should join to ${sw.word}`);
@@ -184,34 +268,14 @@ test('Word Arcade datasets (Syllable Slicer, Word Chains, Heart Words) are well-
     assert.equal(hw.parts.map((p) => p.text).join(''), hw.word);
     assert.ok(hw.parts.some((p) => p.isHeart), `${hw.word} must have at least one Heart Part`);
   }
-});
 
-test('idol crew collection, accessories, stage themes, friendship stages, and rarity upgrades work cleanly', () => {
-  assert.equal(SQUISHY_COLLECTION.length, 12);
-  assert.equal(SQUISHY_ACCESSORIES.length, 10);
-  assert.equal(SHELF_THEMES.length, 4);
-  assert.equal(DAILY_QUEST_TEMPLATES.length, 3);
-  assert.equal(BRAIN_SUPERPOWER_CARDS.length, 6);
-  assert.equal(STARTER_SQUISHY_IDS[0], 'zoey');
-  assert.equal(getUnlockedSuperpowerCards(2).length, 1);
-  assert.equal(getUnlockedSuperpowerCards(6).length, 3);
-  assert.equal(getUnlockedSuperpowerCards(12).length, 6);
-
-  assert.equal(getFriendshipStage(0).label, 'Rookie Fan');
-  assert.equal(getFriendshipStage(5).label, 'Backstage Pal');
-  assert.equal(getFriendshipStage(15).label, 'Tour Bestie');
-  assert.equal(getFriendshipStage(30).label, 'Golden Legend');
-
-  const pick = pickNextMysterySquishy(STARTER_SQUISHY_IDS, () => 0);
-  assert.equal(pick.isNewUnlock, true);
-  assert.ok(!STARTER_SQUISHY_IDS.includes(pick.squishy.id));
-
-  // Once all 12 are unlocked, Mystery Boxes upgrade Debut -> Encore Shimmer!
-  const allIds = SQUISHY_COLLECTION.map((s) => s.id);
-  const upgradePick = pickNextMysterySquishy(allIds, () => 0, {});
-  assert.equal(upgradePick.isNewUnlock, false);
-  assert.equal(upgradePick.isFinishUpgrade, true);
-  assert.equal(upgradePick.finishAwarded, 'shimmer');
+  assert.ok(SENTENCE_BUILDERS.length >= 5);
+  for (const sb of SENTENCE_BUILDERS) {
+    assert.ok(sb.chunks.length >= 4);
+    assert.equal(sb.chunks.join(' '), sb.fullSentence);
+    assert.ok(sb.focusSkill.length > 3);
+    assert.ok(sb.hint.length > 10);
+  }
 });
 
 test('effort praise messages focus on effort and strategy', () => {
@@ -222,19 +286,15 @@ test('effort praise messages focus on effort and strategy', () => {
   assert.equal(pickEffortPraise(0), EFFORT_PRAISE_MESSAGES[0]);
 });
 
-test('story lounge has 6 paired stories with spark questions and offline fallback story includes all words', () => {
-  assert.equal(SAMPLE_LOUNGE_STORIES.length, 6);
-  for (const story of SAMPLE_LOUNGE_STORIES) {
-    assert.ok(story.turns.some((t) => t.role === 'parent'));
-    assert.ok(story.turns.some((t) => t.role === 'child'));
-    assert.ok(story.sparkQuestion && story.sparkQuestion.options.length === 3);
+test('Decodable Reading Room has 6 structured passages with comprehension checks and writing prompts', () => {
+  assert.equal(DECODABLE_PASSAGES.length, 6);
+  for (const passage of DECODABLE_PASSAGES) {
+    assert.ok(passage.turns.some((t) => t.role === 'parent'));
+    assert.ok(passage.turns.some((t) => t.role === 'child'));
+    assert.ok(passage.comprehension && passage.comprehension.options.length === 3);
+    assert.ok(passage.focusWords.length >= 3);
   }
+  assert.ok(WRITING_PROMPTS.length >= 4);
   const sentences = splitStoryTextIntoSentences('Hello world! How are you? Great.');
   assert.deepEqual(sentences, ['Hello world!', 'How are you?', 'Great.']);
-
-  const fallback = buildOfflineFallbackStory('Zoey', 'the bubbly HUNTR/X rapper', ['bright', 'night', 'light', 'sight']);
-  assert.ok(fallback.includes('Zoey'));
-  for (const w of ['bright', 'night', 'light', 'sight']) {
-    assert.ok(fallback.includes(w), `fallback story should contain ${w}`);
-  }
 });

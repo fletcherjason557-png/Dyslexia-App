@@ -53,14 +53,14 @@ function getTtsAiClient(): GoogleGenAI {
 
 app.post('/api/story-lounge', async (req, res) => {
   try {
-    const { squishies, practiceWords } = req.body as {
-      squishies?: unknown;
+    const { topic, practiceWords } = req.body as {
+      topic?: unknown;
       practiceWords?: unknown;
     };
-    const names = Array.isArray(squishies)
-      ? squishies.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).slice(0, 3)
-      : ['Zoey', 'Derpy Tiger'];
-    const starring = names.length > 0 ? names : ['Zoey', 'Derpy Tiger'];
+    const chosenTopic =
+      typeof topic === 'string' && topic.trim().length > 0
+        ? topic.trim()
+        : 'a nature walk, wildlife discovery, or cosy weekend adventure';
 
     const focusWords = Array.isArray(practiceWords)
       ? practiceWords
@@ -71,43 +71,44 @@ app.post('/api/story-lounge', async (req, res) => {
 
     const wordsInstruction =
       focusWords.length > 0
-        ? ` Naturally weave at least 3 of her current spelling words into the story: ${focusWords.join(', ')}.`
+        ? ` Naturally weave at least 3 of her current Structured Literacy spelling words into the passage: ${focusWords.join(', ')}.`
         : '';
 
     const ai = getAiClient();
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
-      contents: `Write a hilarious, warm, age-appropriate K-Pop Demon Hunters concert adventure story for an 8-year-old girl starring ${starring.join(' and ')} protecting the Golden Honmoon with music and friendship.${wordsInstruction} Split it into 4 alternating turns for Paired Reading: Turn 1 (parent: 2 engaging sentences), Turn 2 (child: 1 short, high-confidence sentence under 9 words), Turn 3 (parent: 2 funny sentences), Turn 4 (child: 1 short, satisfying ending sentence under 10 words). Also include 1 fun multiple-choice comprehension question ("sparkQuestion") with 3 short options.`,
+      contents: `Write a warm, engaging, realistic age-appropriate short reading passage for an 8-year-old girl about ${chosenTopic}.${wordsInstruction} Split it into 4 alternating turns for Paired Reading: Turn 1 (parent: 2 vivid sentences), Turn 2 (child: 1 short, high-confidence decodable sentence under 9 words), Turn 3 (parent: 2 engaging sentences), Turn 4 (child: 1 short, satisfying ending sentence under 10 words). Also include 1 clear multiple-choice comprehension question ("comprehension") with 3 short options.`,
       config: {
         systemInstruction:
-          'You write joyful, kid-friendly, Barrington Stoke style K-Pop Demon Hunters stories matching an 8-year-old girl’s intellect and humour, with vivid vocabulary for parent turns and short, clear, decodable sentences for child turns. Keep everything light, funny, and non-scary. Use British English spelling.',
+          'You write warm, intelligent, Barrington Stoke style short reading passages matching an 8-year-old girl’s maturity and curiosity, with rich vocabulary for parent turns and short, clear, decodable sentences for child turns. Use British English spelling.',
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            title: { type: Type.STRING, description: 'A fun short story title' },
+            title: { type: Type.STRING, description: 'A clear short story title' },
+            topic: { type: Type.STRING, description: 'Short 1-2 word topic tag' },
             turns: {
               type: Type.ARRAY,
               items: {
                 type: Type.OBJECT,
                 properties: {
                   role: { type: Type.STRING, description: 'Either "parent" or "child"' },
-                  text: { type: Type.STRING, description: 'The story text for this turn' },
+                  text: { type: Type.STRING, description: 'The passage text for this turn' },
                 },
               },
             },
-            sparkQuestion: {
+            comprehension: {
               type: Type.OBJECT,
               properties: {
-                prompt: { type: Type.STRING, description: 'A fun comprehension question about the story' },
+                prompt: { type: Type.STRING, description: 'A comprehension question about the passage' },
                 options: {
                   type: Type.ARRAY,
                   items: { type: Type.STRING },
                   description: 'Exactly 3 short answer choices',
                 },
                 answerIndex: { type: Type.INTEGER, description: '0, 1, or 2 index of the correct option' },
-                celebration: { type: Type.STRING, description: 'Warm encouraging celebration sentence' },
+                celebration: { type: Type.STRING, description: 'Warm encouraging confirmation sentence' },
               },
             },
           },
@@ -117,8 +118,9 @@ app.post('/api/story-lounge', async (req, res) => {
 
     const parsed = JSON.parse((response.text ?? '{}').trim()) as {
       title?: string;
+      topic?: string;
       turns?: Array<{ role?: string; text?: string }>;
-      sparkQuestion?: {
+      comprehension?: {
         prompt?: string;
         options?: string[];
         answerIndex?: number;
@@ -127,7 +129,7 @@ app.post('/api/story-lounge', async (req, res) => {
     };
 
     if (!parsed.title || !Array.isArray(parsed.turns) || parsed.turns.length < 2) {
-      res.status(502).json({ error: 'Could not create a story right now. Please try again.' });
+      res.status(502).json({ error: 'Could not create a reading passage right now. Please try again.' });
       return;
     }
 
@@ -136,99 +138,50 @@ app.post('/api/story-lounge', async (req, res) => {
       text: String(t.text ?? '').trim(),
     }));
 
-    const validSpark =
-      parsed.sparkQuestion &&
-      typeof parsed.sparkQuestion.prompt === 'string' &&
-      Array.isArray(parsed.sparkQuestion.options) &&
-      parsed.sparkQuestion.options.length === 3
+    const validComp =
+      parsed.comprehension &&
+      typeof parsed.comprehension.prompt === 'string' &&
+      Array.isArray(parsed.comprehension.options) &&
+      parsed.comprehension.options.length === 3
         ? {
-            prompt: parsed.sparkQuestion.prompt,
+            prompt: parsed.comprehension.prompt,
             options: [
-              String(parsed.sparkQuestion.options[0]),
-              String(parsed.sparkQuestion.options[1]),
-              String(parsed.sparkQuestion.options[2]),
+              String(parsed.comprehension.options[0]),
+              String(parsed.comprehension.options[1]),
+              String(parsed.comprehension.options[2]),
             ] as [string, string, string],
             answerIndex:
-              typeof parsed.sparkQuestion.answerIndex === 'number' &&
-              parsed.sparkQuestion.answerIndex >= 0 &&
-              parsed.sparkQuestion.answerIndex <= 2
-                ? parsed.sparkQuestion.answerIndex
+              typeof parsed.comprehension.answerIndex === 'number' &&
+              parsed.comprehension.answerIndex >= 0 &&
+              parsed.comprehension.answerIndex <= 2
+                ? parsed.comprehension.answerIndex
                 : 0,
             celebration:
-              typeof parsed.sparkQuestion.celebration === 'string' &&
-              parsed.sparkQuestion.celebration.trim()
-                ? parsed.sparkQuestion.celebration.trim()
-                : 'Brilliant listening and reading!',
+              typeof parsed.comprehension.celebration === 'string' &&
+              parsed.comprehension.celebration.trim()
+                ? parsed.comprehension.celebration.trim()
+                : 'Great reading and listening!',
           }
-        : undefined;
+        : {
+            prompt: 'Which detail was in this passage?',
+            options: ['Careful observation', 'Outer space', 'A pirate ship'] as [string, string, string],
+            answerIndex: 0,
+            celebration: 'Great reading!',
+          };
 
     res.json({
-      id: `lounge-${Date.now()}`,
+      id: `passage-${Date.now()}`,
       title: parsed.title,
-      starring,
+      topic: parsed.topic || 'Reading',
+      patternTag: 'Custom',
       focusWords,
       turns: cleanTurns,
-      sparkQuestion: validSpark,
+      comprehension: validComp,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error.';
-    console.error('Story lounge generation error:', message);
-    res.status(500).json({ error: 'Our story helper needed a quick backstage breather! Tap Try Again.' });
-  }
-});
-
-app.post('/api/story', async (req, res) => {
-  try {
-    const { squishyName, squishyTrait, words } = req.body as {
-      squishyName?: unknown;
-      squishyTrait?: unknown;
-      words?: unknown;
-    };
-
-    if (typeof squishyName !== 'string' || !squishyName.trim()) {
-      res.status(400).json({ error: 'A character name is required.' });
-      return;
-    }
-
-    if (
-      !Array.isArray(words) ||
-      words.length < 3 ||
-      words.length > 5 ||
-      words.some((w) => typeof w !== 'string' || !w.trim())
-    ) {
-      res.status(400).json({ error: 'Between 3 and 5 spelling words are required.' });
-      return;
-    }
-
-    const cleanWords = words.map((w) => w.trim().toLowerCase());
-    const traitNote = typeof squishyTrait === 'string' && squishyTrait.trim() ? squishyTrait.trim() : 'cheerful and musical';
-
-    const ai = getAiClient();
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: `Write a silly, cheerful 3-sentence K-Pop Demon Hunters story for an 8-year-old girl starring "${squishyName.trim()}" (${traitNote}). You MUST include every single one of these exact spelling words naturally in the story: ${cleanWords.join(', ')}.`,
-      config: {
-        systemInstruction:
-          'You are a warm, playful children’s storyteller writing for an 8-year-old with dyslexia. Write exactly 3 short, easy-to-read, joyful, non-scary sentences. Use British English spelling where natural. Do not use markdown, bullet points, or bold formatting—return plain story text only.',
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      },
-    });
-
-    const storyText = (response.text ?? '').trim();
-    if (!storyText) {
-      res.status(502).json({ error: 'Could not generate a story right now. Please try again.' });
-      return;
-    }
-
-    res.json({ story: storyText });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error generating story.';
-    console.error('Story generation error:', message);
-    res.status(500).json({
-      error: message.includes('GEMINI_API_KEY')
-        ? 'Gemini API key is missing in Secrets.'
-        : 'Oops! Our story mic needed a quick tune-up. Tap Try Again!',
-    });
+    console.error('Reading passage generation error:', message);
+    res.status(500).json({ error: 'Could not generate a new passage right now. Enjoy our 6 built-in passages above!' });
   }
 });
 
@@ -337,7 +290,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Honmoon Spell server listening on http://localhost:${PORT}`);
+    console.log(`BrightPath Literacy server listening on http://localhost:${PORT}`);
   });
 }
 

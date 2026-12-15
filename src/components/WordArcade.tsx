@@ -1,66 +1,60 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Heart, Lightbulb, Repeat, Scissors, Sparkles, Star } from 'lucide-react';
+import {
+  AlignLeft,
+  ArrowRight,
+  Check,
+  Heart,
+  Lightbulb,
+  Repeat,
+  RotateCcw,
+  Scissors,
+  Sparkles,
+} from 'lucide-react';
 import {
   HEART_WORDS,
+  SENTENCE_BUILDERS,
   SYLLABLE_WORDS,
   WORD_CHAINS,
   getSyllableSplitIndices,
 } from '../utils/literacyGames';
 import { shuffleArray } from '../utils/phonics';
-import type { SquishyFinish } from '../utils/squishies';
 import { playSoftBoing, playSparkleChime, playSquishPop } from '../utils/sound';
 import { speakAloud } from '../utils/speech';
 import { ReadAloudButton } from './ReadAloudButton';
 import { ConfettiBurst } from './ConfettiBurst';
 import { SquishyChecklist } from './SquishyChecklist';
-import { BuddyMood, SquishyBuddy } from './SquishyBuddy';
 
-export type ArcadeGameTab = 'syllables' | 'chains' | 'hearts';
+export type WordSkillTab = 'syllables' | 'chains' | 'hearts' | 'sentences';
 
-interface WordArcadeProps {
-  initialTab?: ArcadeGameTab;
-  buddyId: string;
-  buddyFriendship: number;
-  buddyAccessoryId?: string | null;
-  buddyFinish?: SquishyFinish;
+interface WordSkillsLabProps {
+  initialTab?: WordSkillTab;
   masteredHeartWords: string[];
   masteredSyllableWords: string[];
+  completedSentences: string[];
   muted: boolean;
-  onEarnArcadeReward: (params: {
-    stars: number;
-    game: ArcadeGameTab;
-    word: string;
-  }) => void;
-  onFinishArcadeRound: (practicedWords: string[], headline: string, summary: string) => void;
+  onRecordSkillWin: (params: { game: WordSkillTab; item: string }) => void;
 }
 
 const ROUND_TARGET = 4;
 
-export const WordArcade: React.FC<WordArcadeProps> = ({
+export const WordArcade: React.FC<WordSkillsLabProps> = ({
   initialTab = 'syllables',
-  buddyId,
-  buddyFriendship,
-  buddyAccessoryId,
-  buddyFinish,
   masteredHeartWords,
   masteredSyllableWords,
+  completedSentences,
   muted,
-  onEarnArcadeReward,
-  onFinishArcadeRound,
+  onRecordSkillWin,
 }) => {
-  const [tab, setTab] = useState<ArcadeGameTab>(initialTab);
-  const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
-  const [buddyMessage, setBuddyMessage] = useState(
-    'Pick a word game! Every puzzle earns Honmoon Stars and helps your brain decode like a pro.'
-  );
+  const [tab, setTab] = useState<WordSkillTab>(initialTab);
 
-  // --- 1. BEAT SLICER (SYLLABLES) STATE ---
+  // --- 1. SYLLABLE DIVISION ---
+  const [sylRoundSeed, setSylRoundSeed] = useState(1);
   const syllableRound = useMemo(() => {
     const unmastered = SYLLABLE_WORDS.filter((w) => !masteredSyllableWords.includes(w.word));
     const pool = unmastered.length >= ROUND_TARGET ? unmastered : SYLLABLE_WORDS;
     return shuffleArray(pool).slice(0, ROUND_TARGET);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [sylRoundSeed]);
   const [sylIdx, setSylIdx] = useState(0);
   const [foundSplits, setFoundSplits] = useState<number[]>([]);
   const [wobbleSplit, setWobbleSplit] = useState<number | null>(null);
@@ -82,22 +76,14 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
       if (next.length === expectedSplits.length) {
         playSparkleChime(muted);
         setSylSolved(true);
-        setBuddyMood('cheer');
-        setBuddyMessage(
-          `On beat! ${currentSyl.syllables.join(' - ')} makes "${currentSyl.word}"! +6 Honmoon Stars!`
-        );
         speakAloud(`${currentSyl.syllables.join(', ')}. ${currentSyl.word}!`, 0.78);
-        onEarnArcadeReward({ stars: 6, game: 'syllables', word: currentSyl.word });
+        onRecordSkillWin({ game: 'syllables', item: currentSyl.word });
       } else {
         playSquishPop(muted);
-        setBuddyMood('cheer');
-        setBuddyMessage('Nice slice! Can you find one more syllable beat?');
       }
     } else {
       playSoftBoing(muted);
       setWobbleSplit(boundaryIdx);
-      setBuddyMood('encourage');
-      setBuddyMessage('Clap the beats of the word slowly, or tap Hint to see a glowing scissor line!');
       window.setTimeout(() => setWobbleSplit((p) => (p === boundaryIdx ? null : p)), 450);
     }
   };
@@ -112,22 +98,17 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
   const handleNextSyllable = () => {
     playSquishPop(muted);
     if (sylIdx + 1 >= syllableRound.length) {
-      onFinishArcadeRound(
-        syllableRound.map((s) => s.word),
-        'You sliced all 4 multi-syllable words on beat!',
-        `Completed Beat Slicer (${syllableRound.map((s) => s.word).join(', ')})`
-      );
-      return;
+      setSylRoundSeed((s) => s + 1);
+      setSylIdx(0);
+    } else {
+      setSylIdx((i) => i + 1);
     }
-    setSylIdx((i) => i + 1);
     setFoundSplits([]);
     setSylHintSplit(null);
     setSylSolved(false);
-    setBuddyMood('idle');
-    setBuddyMessage('Tap Hear Word, clap the rhythm beats, and slice the word bar!');
   };
 
-  // --- 2. WORD CHAINS (SOUND SWAP) STATE ---
+  // --- 2. PHONEMIC WORD CHAINS (SOUND SWAP) ---
   const [chainPackIdx, setChainPackIdx] = useState(0);
   const currentPack = WORD_CHAINS[chainPackIdx % WORD_CHAINS.length];
   const [chainStepIdx, setChainStepIdx] = useState(0);
@@ -148,8 +129,6 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
     setChainStepIdx(0);
     setChainWonStep(false);
     setChainBuiltWords([pack.startWord]);
-    setBuddyMood('idle');
-    setBuddyMessage(`Starting from "${pack.startWord}" — swap one sound tile to climb the word ladder!`);
     speakAloud(`Start with ${pack.startWord}. ${pack.steps[0].clue}`, 0.78);
   };
 
@@ -158,17 +137,12 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
     if (opt === currentChainStep.swapTarget) {
       playSparkleChime(muted);
       setChainWonStep(true);
-      const updatedChain = [...chainBuiltWords, currentChainStep.word];
-      setChainBuiltWords(updatedChain);
-      setBuddyMood('cheer');
-      setBuddyMessage(`Boom! You transformed it into "${currentChainStep.word}"! +5 Honmoon Stars!`);
+      setChainBuiltWords((prev) => [...prev, currentChainStep.word]);
       speakAloud(currentChainStep.word, 0.76);
-      onEarnArcadeReward({ stars: 5, game: 'chains', word: currentChainStep.word });
+      onRecordSkillWin({ game: 'chains', item: currentChainStep.word });
     } else {
       playSoftBoing(muted);
       setWobbleChainOpt(opt);
-      setBuddyMood('encourage');
-      setBuddyMessage(`Good try! Listen to the clue again for "${currentChainStep.word}".`);
       window.setTimeout(() => setWobbleChainOpt((p) => (p === opt ? null : p)), 450);
     }
   };
@@ -176,28 +150,23 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
   const handleNextChainStep = () => {
     playSquishPop(muted);
     if (chainStepIdx + 1 >= currentPack.steps.length) {
-      onFinishArcadeRound(
-        chainBuiltWords.slice(0, 5),
-        `You climbed the whole ${currentPack.title}!`,
-        `Completed Sound Swap: ${currentPack.title}`
-      );
+      selectChainPack((chainPackIdx + 1) % WORD_CHAINS.length);
       return;
     }
     const nextStep = currentPack.steps[chainStepIdx + 1];
     setChainStepIdx((i) => i + 1);
     setChainWonStep(false);
-    setBuddyMood('idle');
-    setBuddyMessage(nextStep.clue);
     speakAloud(nextStep.clue, 0.78);
   };
 
-  // --- 3. HEART WORD VAULT STATE ---
+  // --- 3. HEART WORDS (EXCEPTION WORDS + MNEMONICS) ---
+  const [heartRoundSeed, setHeartRoundSeed] = useState(1);
   const heartRound = useMemo(() => {
     const unmastered = HEART_WORDS.filter((w) => !masteredHeartWords.includes(w.word));
     const pool = unmastered.length >= ROUND_TARGET ? unmastered : HEART_WORDS;
     return shuffleArray(pool).slice(0, ROUND_TARGET);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [heartRoundSeed]);
   const [heartIdx, setHeartIdx] = useState(0);
   const [heartPhase, setHeartPhase] = useState<'discover' | 'unlock' | 'celebrate'>('discover');
   const [wobbleHeartOpt, setWobbleHeartOpt] = useState<string | null>(null);
@@ -217,15 +186,11 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
     if (opt === primaryHeartPart) {
       playSparkleChime(muted);
       setHeartPhase('celebrate');
-      setBuddyMood('cheer');
-      setBuddyMessage(`Vault unlocked! You tucked "${primaryHeartPart}" in your heart for "${currentHeart.word}"! +6 Honmoon Stars!`);
       speakAloud(`${currentHeart.word}. ${currentHeart.sentence}`, 0.78);
-      onEarnArcadeReward({ stars: 6, game: 'hearts', word: currentHeart.word });
+      onRecordSkillWin({ game: 'hearts', item: currentHeart.word });
     } else {
       playSoftBoing(muted);
       setWobbleHeartOpt(opt);
-      setBuddyMood('encourage');
-      setBuddyMessage(currentHeart.heartTip);
       window.setTimeout(() => setWobbleHeartOpt((p) => (p === opt ? null : p)), 450);
     }
   };
@@ -233,107 +198,110 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
   const handleNextHeart = () => {
     playSquishPop(muted);
     if (heartIdx + 1 >= heartRound.length) {
-      onFinishArcadeRound(
-        heartRound.map((h) => h.word),
-        'You unlocked 4 Tricky Heart Words!',
-        `Mastered Heart Words: ${heartRound.map((h) => h.word).join(', ')}`
-      );
-      return;
+      setHeartRoundSeed((s) => s + 1);
+      setHeartIdx(0);
+    } else {
+      setHeartIdx((i) => i + 1);
     }
-    setHeartIdx((i) => i + 1);
     setHeartPhase('discover');
-    setBuddyMood('idle');
-    setBuddyMessage('Spot the pink Heart Part that plays by its own sneaky rule!');
   };
 
-  const switchTab = (next: ArcadeGameTab) => {
-    playSquishPop(muted);
-    setTab(next);
-    setBuddyMood('idle');
-    if (next === 'syllables') {
-      setBuddyMessage('Beat Slicer! Tap between the letters to split long words into rhythmic beats.');
-    } else if (next === 'chains') {
-      setBuddyMessage('Sound Swap! Change just one sound tile to climb from one word to the next.');
+  // --- 4. SENTENCE BUILDER (NESSY WRITING BEACH STYLE) ---
+  const [sentenceIdx, setSentenceIdx] = useState(() => {
+    const nextIdx = SENTENCE_BUILDERS.findIndex((s) => !completedSentences.includes(s.id));
+    return nextIdx >= 0 ? nextIdx : 0;
+  });
+  const currentSentence = SENTENCE_BUILDERS[sentenceIdx % SENTENCE_BUILDERS.length];
+  const scrambledSentenceChunks = useMemo(
+    () => shuffleArray(currentSentence.chunks.map((text, idx) => ({ id: `${idx}-${text}`, text }))),
+    [currentSentence]
+  );
+  const [placedChunkIds, setPlacedChunkIds] = useState<string[]>([]);
+  const [wobbleChunkId, setWobbleChunkId] = useState<string | null>(null);
+  const [sentenceHintVisible, setSentenceHintVisible] = useState(false);
+  const [sentenceSolved, setSentenceSolved] = useState(false);
+
+  const handleSentenceChunkTap = (chunk: { id: string; text: string }) => {
+    if (sentenceSolved || placedChunkIds.includes(chunk.id)) return;
+    const expectedText = currentSentence.chunks[placedChunkIds.length];
+    if (chunk.text === expectedText) {
+      const next = [...placedChunkIds, chunk.id];
+      setPlacedChunkIds(next);
+      if (next.length === currentSentence.chunks.length) {
+        playSparkleChime(muted);
+        setSentenceSolved(true);
+        speakAloud(currentSentence.fullSentence, 0.8);
+        onRecordSkillWin({ game: 'sentences', item: currentSentence.id });
+      } else {
+        playSquishPop(muted);
+      }
     } else {
-      setBuddyMessage('Heart Word Vault! Some words have a sneaky part we learn by heart—let us unlock them!');
+      playSoftBoing(muted);
+      setWobbleChunkId(chunk.id);
+      setSentenceHintVisible(true);
+      window.setTimeout(() => setWobbleChunkId((p) => (p === chunk.id ? null : p)), 450);
     }
+  };
+
+  const handleNextSentence = () => {
+    playSquishPop(muted);
+    setSentenceIdx((i) => (i + 1) % SENTENCE_BUILDERS.length);
+    setPlacedChunkIds([]);
+    setSentenceHintVisible(false);
+    setSentenceSolved(false);
   };
 
   return (
     <div className="relative py-4 flex flex-col items-center gap-5">
-      <ConfettiBurst active={sylSolved || chainWonStep || heartPhase === 'celebrate'} />
-
-      {/* 3-Game Arcade Mode Switcher */}
-      <div
-        role="tablist"
-        aria-label="Word Arcade Games"
-        className="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-3 gap-3"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'syllables'}
-          onClick={() => switchTab('syllables')}
-          className={`squishy-press inline-flex items-center justify-center gap-2.5 min-h-[60px] px-4 rounded-2xl border-2 font-bold text-base sm:text-lg cursor-pointer ${
-            tab === 'syllables'
-              ? 'bg-[#D9F7EA] border-[#52B788] text-[#1D543D] shadow-[0_5px_0_#52B788]'
-              : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#2D2A3E]'
-          }`}
-        >
-          <Scissors className="w-5 h-5" aria-hidden="true" />
-          <span>Beat Slicer</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'chains'}
-          onClick={() => switchTab('chains')}
-          className={`squishy-press inline-flex items-center justify-center gap-2.5 min-h-[60px] px-4 rounded-2xl border-2 font-bold text-base sm:text-lg cursor-pointer ${
-            tab === 'chains'
-              ? 'bg-[#C7E8FF] border-[#6AB7F0] text-[#1D4E75] shadow-[0_5px_0_#6AB7F0]'
-              : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#2D2A3E]'
-          }`}
-        >
-          <Repeat className="w-5 h-5" aria-hidden="true" />
-          <span>Sound Swap</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'hearts'}
-          onClick={() => switchTab('hearts')}
-          className={`squishy-press inline-flex items-center justify-center gap-2.5 min-h-[60px] px-4 rounded-2xl border-2 font-bold text-base sm:text-lg cursor-pointer ${
-            tab === 'hearts'
-              ? 'bg-[#FFD8E6] border-[#E57399] text-[#802344] shadow-[0_5px_0_#E57399]'
-              : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#2D2A3E]'
-          }`}
-        >
-          <Heart className="w-5 h-5" aria-hidden="true" />
-          <span>Heart Words</span>
-        </button>
-      </div>
-
-      {/* Live Idol Buddy */}
-      <SquishyBuddy
-        buddyId={buddyId}
-        friendshipPoints={buddyFriendship}
-        accessoryId={buddyAccessoryId}
-        finish={buddyFinish}
-        mood={buddyMood}
-        message={buddyMessage}
-        muted={muted}
+      <ConfettiBurst
+        active={sylSolved || chainWonStep || heartPhase === 'celebrate' || sentenceSolved}
       />
 
-      {/* ===================== GAME 1: BEAT SLICER (SYLLABLES) ===================== */}
+      {/* 4 Structured Literacy Skill Tabs */}
+      <div
+        role="tablist"
+        aria-label="Word Skills and Grammar Activities"
+        className="w-full max-w-3xl grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+      >
+        {(
+          [
+            { id: 'syllables' as WordSkillTab, label: 'Syllables', icon: Scissors, active: 'bg-[#D9F7EA] border-[#52B788] text-[#1D543D]' },
+            { id: 'chains' as WordSkillTab, label: 'Sound Swap', icon: Repeat, active: 'bg-[#C7E8FF] border-[#6AB7F0] text-[#1D4E75]' },
+            { id: 'hearts' as WordSkillTab, label: 'Heart Words', icon: Heart, active: 'bg-[#FFD8E6] border-[#E57399] text-[#802344]' },
+            { id: 'sentences' as WordSkillTab, label: 'Sentences', icon: AlignLeft, active: 'bg-[#EAE1FD] border-[#9B82E3] text-[#45327A]' },
+          ]
+        ).map((item) => {
+          const Icon = item.icon;
+          const isSelected = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => {
+                playSquishPop(muted);
+                setTab(item.id);
+              }}
+              className={`squishy-press inline-flex items-center justify-center gap-2 min-h-[56px] px-3 rounded-2xl border-2 font-bold text-sm sm:text-base cursor-pointer ${
+                isSelected ? item.active : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#2D2A3E]'
+              }`}
+            >
+              <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ===================== 1. SYLLABLE DIVISION ===================== */}
       {tab === 'syllables' && (
         <section className="w-full max-w-3xl flex flex-col items-center gap-5">
           <SquishyChecklist
             total={syllableRound.length}
             completedCount={sylSolved ? sylIdx + 1 : sylIdx}
             currentIndex={sylIdx}
-            label="Beat Slicer Progress"
+            label="Syllable Division Progress"
           />
 
           <div className="w-full bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] p-6 sm:p-8 shadow-[0_8px_0_#E8DFD1] space-y-6 text-left">
@@ -344,7 +312,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                 </span>
                 <div>
                   <h2 className="text-xl sm:text-2xl font-bold text-[#2D2A3E]">
-                    Tap between letters to slice into {currentSyl.syllables.length} beats!
+                    Tap between letters to divide into {currentSyl.syllables.length} syllables
                   </h2>
                   <p className="text-base text-[#5F5B74]">&ldquo;{currentSyl.sentence}&rdquo;</p>
                 </div>
@@ -357,7 +325,6 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
               />
             </div>
 
-            {/* Interactive Sliceable Rhythm Word Bar */}
             {!sylSolved ? (
               <div className="py-6 flex flex-wrap items-center justify-center gap-y-4">
                 {currentSyl.word.split('').map((ch, idx) => {
@@ -388,8 +355,8 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSliceTap(boundaryIdx)}
-                          aria-label={`Slice between ${ch} and ${currentSyl.word[idx + 1]}`}
-                          className={`squishy-press rounded-xl flex items-center justify-center cursor-pointer transition-all focus-visible:outline-3 focus-visible:outline-[#5F489E] ${
+                          aria-label={`Divide between ${ch} and ${currentSyl.word[idx + 1]}`}
+                          className={`squishy-press rounded-xl flex items-center justify-center cursor-pointer transition-all ${
                             isLongWord
                               ? 'mx-0.5 w-6 sm:w-7 h-[58px] sm:h-[66px]'
                               : 'mx-0.5 sm:mx-1 w-7 sm:w-9 h-[68px] sm:h-[76px]'
@@ -411,8 +378,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                 })}
               </div>
             ) : (
-              /* Sliced Syllables Celebration View */
-              <div className="py-5 flex flex-col items-center gap-5 animate-squish-pop">
+              <div className="py-5 flex flex-col items-center gap-4 animate-squish-pop">
                 <div className="flex flex-wrap items-center justify-center gap-4">
                   {currentSyl.syllables.map((part, pIdx) => (
                     <button
@@ -429,7 +395,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                   ))}
                 </div>
                 <p className="text-base font-semibold text-[#207251]">
-                  Tap any beat slice to hear that syllable again!
+                  Well done! Tap any syllable to hear it read clearly.
                 </p>
               </div>
             )}
@@ -445,9 +411,9 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                   <span>Clap &amp; Hint</span>
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFF4DC] border border-[#E5B85C] text-[#6B4E12] font-bold">
-                  <Star className="w-5 h-5 fill-[#F5B82E] text-[#C98A0C]" aria-hidden="true" />
-                  <span>+6 Honmoon Stars!</span>
+                <span className="inline-flex items-center gap-1.5 text-base font-bold text-[#1D543D]">
+                  <Check className="w-5 h-5" aria-hidden="true" />
+                  <span>{currentSyl.syllables.join(' · ')}</span>
                 </span>
               )}
 
@@ -457,9 +423,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                   onClick={handleNextSyllable}
                   className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-7 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] cursor-pointer"
                 >
-                  <span>
-                    {sylIdx + 1 >= syllableRound.length ? 'Open Mystery Box!' : 'Next Word'}
-                  </span>
+                  <span>Next Word</span>
                   <ArrowRight className="w-5 h-5" aria-hidden="true" />
                 </button>
               )}
@@ -468,10 +432,9 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
         </section>
       )}
 
-      {/* ===================== GAME 2: SOUND SWAP (WORD CHAINS) ===================== */}
+      {/* ===================== 2. SOUND SWAP (WORD CHAINS) ===================== */}
       {tab === 'chains' && currentChainStep && (
         <section className="w-full max-w-3xl flex flex-col items-center gap-5">
-          {/* Chain Pack Selector */}
           <div className="w-full flex flex-wrap items-center justify-center gap-2">
             {WORD_CHAINS.map((pack, idx) => (
               <button
@@ -480,7 +443,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                 onClick={() => selectChainPack(idx)}
                 className={`squishy-press min-h-[48px] px-4 rounded-2xl border-2 text-sm sm:text-base font-bold cursor-pointer ${
                   idx === chainPackIdx
-                    ? 'bg-[#EAE1FD] border-[#7E63C9] text-[#3E2C73]'
+                    ? 'bg-[#C7E8FF] border-[#6AB7F0] text-[#1D4E75]'
                     : 'bg-[#FFFDF9] border-[#DFD6C7] text-[#5F5B74]'
                 }`}
               >
@@ -497,7 +460,6 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
           />
 
           <div className="w-full bg-[#FFFDF9] border-3 border-[#E8DFD1] rounded-[2rem] p-6 sm:p-8 shadow-[0_8px_0_#E8DFD1] space-y-6 text-left">
-            {/* Growing Word Ladder Breadcrumb */}
             <div className="flex flex-wrap items-center gap-2">
               {chainBuiltWords.map((w, idx) => (
                 <React.Fragment key={`${w}-${idx}`}>
@@ -531,7 +493,6 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
               />
             </div>
 
-            {/* Word Frame with Swap Slot */}
             <div className="bg-[#FDF8F0] border-2 border-[#E5DDD0] rounded-3xl py-7 px-4 text-center">
               <div className="dyslexia-word text-4xl sm:text-6xl font-bold text-[#2D2A3E] flex items-center justify-center flex-wrap gap-1">
                 {currentChainStep.before && <span>{currentChainStep.before}</span>}
@@ -555,7 +516,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                     key={opt}
                     type="button"
                     onClick={() => handleChainOptionTap(opt)}
-                    className={`squishy-press min-h-[88px] rounded-3xl border-3 bg-[#C7E8FF] border-[#6AB7F0] text-[#1D4E75] shadow-[0_6px_0_#6AB7F0] text-3xl sm:text-4xl font-bold dyslexia-word cursor-pointer ${
+                    className={`squishy-press min-h-[88px] rounded-3xl border-3 bg-[#EDF6FF] border-[#86C7F7] text-[#1D4E75] shadow-[0_6px_0_#86C7F7] text-3xl sm:text-4xl font-bold dyslexia-word cursor-pointer ${
                       wobbleChainOpt === opt ? 'animate-gentle-wobble opacity-80' : ''
                     }`}
                   >
@@ -568,7 +529,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                 <div className="flex items-center gap-3">
                   <Sparkles className="w-6 h-6 text-[#1D543D]" aria-hidden="true" />
                   <span className="text-xl font-bold text-[#1D543D]">
-                    You swapped into &ldquo;{currentChainStep.word}&rdquo;! (+5 Stars)
+                    You transformed it into &ldquo;{currentChainStep.word}&rdquo;!
                   </span>
                 </div>
                 <button
@@ -577,9 +538,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                   className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-7 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] cursor-pointer"
                 >
                   <span>
-                    {chainStepIdx + 1 >= currentPack.steps.length
-                      ? 'Open Mystery Box!'
-                      : 'Next Swap'}
+                    {chainStepIdx + 1 >= currentPack.steps.length ? 'Next Word Ladder' : 'Next Swap'}
                   </span>
                   <ArrowRight className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -589,14 +548,14 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
         </section>
       )}
 
-      {/* ===================== GAME 3: HEART WORD VAULT ===================== */}
+      {/* ===================== 3. HEART WORDS (EXCEPTION WORDS) ===================== */}
       {tab === 'hearts' && (
         <section className="w-full max-w-3xl flex flex-col items-center gap-5">
           <SquishyChecklist
             total={heartRound.length}
             completedCount={heartPhase === 'celebrate' ? heartIdx + 1 : heartIdx}
             currentIndex={heartIdx}
-            label="Heart Word Vault Progress"
+            label="Heart Words Progress"
           />
 
           <div className="w-full bg-[#FFFDF9] border-3 border-[#F5B0C8] rounded-[2rem] p-6 sm:p-8 shadow-[0_8px_0_#F5B0C8] space-y-6 text-left">
@@ -608,30 +567,29 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                 <div>
                   <h2 className="text-xl sm:text-2xl font-bold text-[#802344]">
                     {heartPhase === 'discover'
-                      ? 'Step 1: Spot the Heart Part!'
+                      ? 'Step 1: Learn the Heart Part & Mnemonic'
                       : heartPhase === 'unlock'
-                      ? 'Step 2: Snap the Heart Part to Unlock the Vault!'
-                      : `Heart Word Unlocked: "${currentHeart.word}"!`}
+                      ? 'Step 2: Choose the Heart Part to Spell It'
+                      : `Heart Word Mastered: "${currentHeart.word}"!`}
                   </h2>
                   <p className="text-base text-[#5F5B74]">&ldquo;{currentHeart.sentence}&rdquo;</p>
                 </div>
               </div>
               <ReadAloudButton
                 textToSpeak={`${currentHeart.word}. ${currentHeart.heartTip}`}
-                label="Hear Tip"
+                label="Hear Strategy"
                 variant="primary"
                 rate={0.76}
               />
             </div>
 
-            {/* Phase 1: Discover the Heart Part */}
             {heartPhase === 'discover' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-center gap-2 py-4">
                   {currentHeart.parts.map((part, pIdx) => (
                     <div
                       key={pIdx}
-                      className={`relative flex flex-col items-center justify-center min-w-[54px] px-4 py-3 rounded-2xl border-3 text-3xl sm:text-5xl font-bold dyslexia-word ${
+                      className={`flex flex-col items-center justify-center min-w-[54px] px-4 py-3 rounded-2xl border-3 text-3xl sm:text-5xl font-bold dyslexia-word ${
                         part.isHeart
                           ? 'bg-[#FFD8E6] border-[#E57399] text-[#802344] shadow-[0_5px_0_#E57399]'
                           : 'bg-[#EDF6FF] border-[#96C7F2] text-[#1D4E75]'
@@ -649,7 +607,7 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                 </div>
 
                 <div className="bg-[#FFF4DC] border-2 border-[#E5B85C] rounded-3xl p-5 text-lg font-semibold text-[#6B4E12]">
-                  💡 Memory Trick: {currentHeart.heartTip}
+                  💡 Strategy Trick: {currentHeart.heartTip}
                 </div>
 
                 <div className="flex justify-end">
@@ -658,20 +616,16 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                     onClick={() => {
                       playSquishPop(muted);
                       setHeartPhase('unlock');
-                      setBuddyMessage(
-                        `Now pick the missing Heart Part to unlock "${currentHeart.word}"!`
-                      );
                     }}
                     className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-7 rounded-2xl bg-[#D15E85] hover:bg-[#B8496E] text-white font-bold text-lg shadow-[0_5px_0_#802344] cursor-pointer"
                   >
-                    <span>I Spotted It! Unlock Vault</span>
+                    <span>Ready to Practise</span>
                     <ArrowRight className="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Phase 2: Snap the Heart Part */}
             {heartPhase === 'unlock' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-center gap-2 py-4">
@@ -716,13 +670,12 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
               </div>
             )}
 
-            {/* Phase 3: Celebrate */}
             {heartPhase === 'celebrate' && (
               <div className="flex flex-wrap items-center justify-between gap-4 bg-[#D9F7EA] border-2 border-[#8AD9B8] rounded-3xl p-6 animate-squish-pop">
                 <div className="space-y-1">
                   <div className="text-2xl font-bold text-[#1D543D] flex items-center gap-2">
                     <Heart className="w-6 h-6 fill-[#E55381] text-[#802344]" aria-hidden="true" />
-                    <span>{currentHeart.word} — Saved in Your Heart Vault! (+6 Stars)</span>
+                    <span>&ldquo;{currentHeart.word}&rdquo; — Great Strategy!</span>
                   </div>
                   <p className="text-base text-[#207251]">{currentHeart.heartTip}</p>
                 </div>
@@ -732,9 +685,139 @@ export const WordArcade: React.FC<WordArcadeProps> = ({
                   onClick={handleNextHeart}
                   className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-7 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] cursor-pointer"
                 >
-                  <span>
-                    {heartIdx + 1 >= heartRound.length ? 'Open Mystery Box!' : 'Next Heart Word'}
-                  </span>
+                  <span>Next Heart Word</span>
+                  <ArrowRight className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ===================== 4. SENTENCE BUILDER (NESSY WRITING BEACH STYLE) ===================== */}
+      {tab === 'sentences' && (
+        <section className="w-full max-w-3xl flex flex-col items-center gap-5">
+          <SquishyChecklist
+            total={SENTENCE_BUILDERS.length}
+            completedCount={sentenceSolved ? sentenceIdx + 1 : sentenceIdx}
+            currentIndex={sentenceIdx}
+            label="Sentence Builder Progress"
+          />
+
+          <div className="w-full bg-[#FFFDF9] border-3 border-[#B59DF0] rounded-[2rem] p-6 sm:p-8 shadow-[0_8px_0_#B59DF0] space-y-6 text-left">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="text-4xl" aria-hidden="true">
+                  {currentSentence.emoji}
+                </span>
+                <div>
+                  <div className="text-sm font-bold uppercase tracking-wider text-[#5F489E]">
+                    Grammar Focus: {currentSentence.focusSkill}
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#2D2A3E]">
+                    Tap the phrases in order to build a clear sentence
+                  </h2>
+                </div>
+              </div>
+              <ReadAloudButton
+                textToSpeak={currentSentence.fullSentence}
+                label="Hear Target Sentence"
+                variant="primary"
+                rate={0.8}
+              />
+            </div>
+
+            {/* Constructed Sentence Line */}
+            <div className="min-h-[84px] rounded-3xl bg-[#FDF8F0] border-2 border-[#E5DDD0] p-5 flex flex-wrap items-center gap-2.5">
+              {placedChunkIds.length === 0 ? (
+                <span className="text-lg text-[#8E87A3]">
+                  Tap the first phrase below (look for the capital letter!)...
+                </span>
+              ) : (
+                placedChunkIds.map((id) => {
+                  const item = scrambledSentenceChunks.find((c) => c.id === id);
+                  return (
+                    <span
+                      key={id}
+                      className="px-4 py-2 rounded-2xl bg-[#D9F7EA] border-2 border-[#6AC79F] text-[#1D543D] font-bold text-lg sm:text-xl animate-squish-pop"
+                    >
+                      {item?.text}
+                    </span>
+                  );
+                })
+              )}
+            </div>
+
+            {!sentenceSolved ? (
+              <>
+                <div className="flex flex-wrap items-center gap-3">
+                  {scrambledSentenceChunks.map((chunk) => {
+                    const used = placedChunkIds.includes(chunk.id);
+                    return (
+                      <button
+                        key={chunk.id}
+                        type="button"
+                        disabled={used}
+                        onClick={() => handleSentenceChunkTap(chunk)}
+                        className={`squishy-press min-h-[56px] px-5 py-3 rounded-2xl border-2 bg-[#F3EEFE] hover:bg-[#EAE1FD] border-[#B59DF0] text-[#45327A] font-bold text-lg shadow-[0_4px_0_#B59DF0] cursor-pointer ${
+                          used ? 'opacity-25 scale-95 cursor-default shadow-none' : ''
+                        } ${wobbleChunkId === chunk.id ? 'animate-gentle-wobble' : ''}`}
+                      >
+                        {chunk.text}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSquishPop(muted);
+                      setSentenceHintVisible(true);
+                      speakAloud(currentSentence.hint, 0.8);
+                    }}
+                    className="squishy-press inline-flex items-center gap-2 min-h-[52px] px-5 rounded-2xl bg-[#FFF0B3] border-2 border-[#E5B85C] text-[#6B4E12] font-bold text-base cursor-pointer"
+                  >
+                    <Lightbulb className="w-5 h-5" aria-hidden="true" />
+                    <span>Grammar Hint</span>
+                  </button>
+
+                  {placedChunkIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSquishPop(muted);
+                        setPlacedChunkIds([]);
+                      }}
+                      className="squishy-press inline-flex items-center gap-2 min-h-[52px] px-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#DFD6C7] text-[#5F5B74] font-bold text-base cursor-pointer"
+                    >
+                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                      <span>Start Over</span>
+                    </button>
+                  )}
+                </div>
+
+                {sentenceHintVisible && (
+                  <div className="bg-[#FFF4DC] border-2 border-[#E5B85C] rounded-2xl px-5 py-3 text-base font-semibold text-[#6B4E12]">
+                    💡 {currentSentence.hint}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-4 bg-[#D9F7EA] border-2 border-[#8AD9B8] rounded-3xl p-5 animate-squish-pop">
+                <div className="space-y-1">
+                  <div className="text-xl font-bold text-[#1D543D]">
+                    Brilliant sentence structure!
+                  </div>
+                  <p className="text-base text-[#207251]">{currentSentence.fullSentence}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleNextSentence}
+                  className="squishy-press inline-flex items-center gap-2 min-h-[56px] px-7 rounded-2xl bg-[#2E8B67] hover:bg-[#247354] text-white font-bold text-lg shadow-[0_5px_0_#1A543D] cursor-pointer"
+                >
+                  <span>Next Sentence</span>
                   <ArrowRight className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>

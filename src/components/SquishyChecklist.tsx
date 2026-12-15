@@ -12,12 +12,12 @@ export const SquishyChecklist: React.FC<SquishyChecklistProps> = ({
   total,
   completedCount,
   currentIndex,
-  label = 'Star Bubbles',
+  label = 'Steps',
 }) => {
   return (
     <div
       className="flex flex-wrap items-center justify-center gap-3"
-      aria-label={`${label}: ${completedCount} of ${total} popped`}
+      aria-label={`${label}: ${completedCount} of ${total} completed`}
     >
       {Array.from({ length: total }).map((_, idx) => {
         const isPopped = idx < completedCount;
